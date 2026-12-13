@@ -361,3 +361,84 @@ button:not(:disabled):active { transform: translateY(2px); box-shadow: 0 0 0 var
 #cheatsheets, #practice { padding: 8px 4px; }
 #cheatsheets .lesson-meta, #practice .lesson-meta { justify-self: start; white-space: normal; }
 @media (max-width: 680px) { .lesson-context { justify-content: flex-start; } }
+
+/* Chapter colours: each of the ten chapters has one colour, used for its rail badge and lessons,
+   the lesson head, the top edge of the diagram card and the current step dot. */
+[data-chapter="foundations"] { --chap: #a8482f; }
+[data-chapter="gpu-basics"] { --chap: #2f7d4f; }
+[data-chapter="request-path"] { --chap: #2f6b9a; }
+[data-chapter="reading-hardware"] { --chap: #7d4f9a; }
+[data-chapter="multi-gpu"] { --chap: #8f5e10; }
+[data-chapter="llm-inference"] { --chap: #b0436b; }
+[data-chapter="serving"] { --chap: #146f75; }
+[data-chapter="clusters"] { --chap: #4e5fb5; }
+[data-chapter="find-fix"] { --chap: #9a5a2c; }
+[data-chapter="industry"] { --chap: #55762a; }
+.course-group summary > span:first-of-type { display: flex; align-items: flex-start; gap: 8px; }
+.group-num { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 19px; margin-top: 1px; border-radius: 5px; background: var(--chap, var(--ink)); color: #fff; font: 750 .66rem/1 var(--ui-mono, ui-monospace, monospace); letter-spacing: .02em; }
+.course-group .group-items { border-left: 2px solid color-mix(in srgb, var(--chap, #b9a996) 40%, transparent); }
+.course-group[data-current] > summary { color: color-mix(in srgb, var(--chap, var(--ink)) 78%, #1d1a1c); }
+.rail .course-group a[aria-current="page"] { background: color-mix(in srgb, var(--chap, #8ab06a) 15%, #fffaf2); color: color-mix(in srgb, var(--chap, #2d2a2c) 72%, #1d1a1c); border: 1.5px solid var(--chap, var(--edge)); box-shadow: 0 2px 0 var(--chap, var(--edge)); }
+.rail .course-group a:hover:not([aria-current="page"]) { background: color-mix(in srgb, var(--chap, #b9a996) 10%, transparent); }
+html[data-chapter] .lesson-context strong { color: var(--chap); font-weight: 750; }
+html[data-chapter] .lesson-context strong::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; background: var(--chap); vertical-align: 1px; }
+html[data-chapter] .visual-cell { border-top: 3px solid var(--chap); }
+html[data-chapter] .steps button[aria-pressed="true"] small { background: var(--chap); border-color: var(--chap); color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--chap) 22%, transparent); }
+html[data-chapter] .workbench-step { color: var(--chap); }
+
+/* Desktop lessons fit one screen: no page scroll. The diagram shrinks to the room left, steps move
+   sideways (arrows or the step strip), the rail and the explanation column scroll on their own if needed. */
+@media (min-width: 1200px) and (min-height: 760px) {
+  html.fit-lesson, html.fit-lesson body { height: 100%; overflow: hidden; }
+  html.fit-lesson .wrap { overflow: hidden; overflow: clip; height: 100vh; height: 100svh; display: flex; flex-direction: column; }
+  html.fit-lesson .course-top { flex: none; }
+  html.fit-lesson .layout { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); overflow: hidden; overflow: clip; }
+  html.fit-lesson .rail { position: relative; top: auto; align-self: stretch; height: auto; max-height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  html.fit-lesson .layout { grid-template-columns: clamp(236px, 17.4vw, 290px) minmax(0, 1fr); }
+  /* Section and workbench step aside (display: contents) so the diagram card spans the full height on
+     the left, and the step card, lesson buttons and credits stack in the right column. */
+  html.fit-lesson main { height: 100%; min-height: 0; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 27.5%); grid-template-rows: minmax(0, 1fr) auto auto; gap: 8px 14px; padding: 12px 14px 10px 12px; }
+  html.fit-lesson main > section:not([hidden]), html.fit-lesson main > section > .workbench { display: contents; }
+  html.fit-lesson .visual-cell { grid-column: 1; grid-row: 1 / -1; }
+  html.fit-lesson .explanation { grid-column: 2; grid-row: 1; }
+  html.fit-lesson main > .footnav { grid-column: 2; grid-row: 2; margin: 0; justify-content: space-between; gap: 8px; }
+  html.fit-lesson main > .footnav > * { flex: 1 1 0; min-width: 0; display: block; padding-inline: 10px; line-height: 40px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.fit-lesson main > .footnav > a:not([href]) { display: none; }
+  html.fit-lesson main > .footnav > #prev-chapter[href] { flex: 0 0 44px; padding: 0; font-size: 0; }
+  html.fit-lesson main > .footnav > #prev-chapter[href]::before { content: "←"; font-size: 1rem; }
+  html.fit-lesson main > footer { grid-column: 2; grid-row: 3; margin: 0; padding: 0; border: 0; min-width: 0; font-size: .68rem; line-height: 1.5; }
+  html.fit-lesson main > footer a { min-height: 0; margin-right: 6px; }
+  html.fit-lesson .visual-cell { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding-block: 10px; }
+  html.fit-lesson .visual-cell > * { flex: none; }
+  html.fit-lesson .visual-cell > .lesson-head { margin-bottom: 8px; }
+  html.fit-lesson .visual-cell > .canvas { flex: 1 1 0; min-height: 0 !important; display: flex; flex-direction: column; justify-content: flex-start; overflow-y: auto; }
+  html.fit-lesson .visual-cell > .canvas:has(> svg) { justify-content: center; overflow: hidden; }
+  html.fit-lesson .visual-cell > .canvas > svg { flex: 1 1 0; min-height: 0; max-height: none; height: auto; width: 100%; }
+  html.fit-lesson .visual-cell > .canvas > :not(svg) { flex: none; }
+  html.fit-lesson .visual-cell > .canvas .sa-callouts:not([hidden]) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 12px; height: 58px; overflow-y: auto; align-content: flex-start; scrollbar-width: thin; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  html.fit-lesson .visual-cell > .canvas .sa-callouts li { display: flex; gap: 6px; align-items: center; }
+  /* A step without numbered markers keeps the same empty band, so the diagram keeps one size for the whole
+     lesson instead of zooming between steps. A pseudo-element, so screen readers meet no empty list. */
+  html.fit-lesson .visual-cell > .canvas.sa-canvas:not(.sa-compact):has(> .sa-callouts[hidden])::after { content: ""; flex: none; box-sizing: border-box; height: 58px; border-top: 1px solid #e3d6c5; background: #fffaf2; }
+  html.fit-lesson .step-strip { margin-top: 8px; padding: 7px 10px 4px; }
+  html.fit-lesson .step-bar { margin-bottom: 2px; }
+  html.fit-lesson .steps button { min-height: 0; padding: 3px 2px 4px; gap: 3px; }
+  html.fit-lesson .steps button small { width: 24px; height: 24px; }
+  html.fit-lesson .steps::before { top: 15px; }
+  html.fit-lesson .visual-cell > .card { margin-top: 8px; }
+  html.fit-lesson .explanation { display: flex; flex-direction: column; position: relative; top: auto; height: 100%; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; }
+  html.fit-lesson .explanation > * { flex: none; }
+  html.fit-lesson .explanation > .panel:has(> .controls.step-switch) { min-height: 100%; box-sizing: border-box; }
+  html.fit-lesson .explanation > .panel > .controls.step-switch { border-top: 1px solid var(--line); box-shadow: 0 -12px 14px -6px var(--panel); }
+  /* Every metric value keeps two lines of room, so a value that wraps on one step and not the next never
+     resizes the diagram (a resize redraws it and cuts the step's change glow and entrance short). */
+  html.fit-lesson .sa-canvas:not(.sa-compact) > .metric-strip .metric dd { -webkit-line-clamp: 2; height: calc(2 * 1.32em); }
+  html.fit-lesson .sa-canvas:not(.sa-compact) > .metric-strip .metric { flex-basis: 100px; padding-inline: 9px; }
+}
+/* Short laptop screens: the title row and the metric cards give the diagram more room. */
+@media (min-width: 1200px) and (min-height: 760px) and (max-height: 860px) {
+  html.fit-lesson .visual-cell > .lesson-head .lesson-goal, html.fit-lesson .visual-cell > .lesson-head .lesson-hook { display: none; }
+  html.fit-lesson .visual-cell > .lesson-head h1 { font-size: 1.3rem; }
+  html.fit-lesson .sa-canvas:not(.sa-compact) > .metric-strip { min-height: 62px; }
+  html.fit-lesson .sa-canvas:not(.sa-compact) > .metric-strip .metric dd { -webkit-line-clamp: 2; }
+}
