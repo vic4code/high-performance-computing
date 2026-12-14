@@ -512,7 +512,7 @@ footer { margin-top: 17px; }
 @media (max-width: 880px) { .top-star span { display: none; } .top-star { padding: 0 12px; } }
 @media (max-width: 360px) { .wordmark-short { display: none; } }
 </style>
-<link rel="stylesheet" href="assets/scenes.css?v=20261213a"><link rel="stylesheet" href="assets/notebook.css?v=20261213a"><link rel="stylesheet" href="assets/practice.css?v=20261213a"></head>
+<link rel="stylesheet" href="assets/scenes.css?v=20261214a"><link rel="stylesheet" href="assets/notebook.css?v=20261214a"><link rel="stylesheet" href="assets/practice.css?v=20261214a"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
@@ -599,30 +599,30 @@ footer { margin-top: 17px; }
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/high-performance-computing">Source repository</a></footer>
 </main></div></div>
-<script src="assets/lesson-meta.js?v=20261213a"></script>
-<script src="assets/lesson-traces.js?v=20261213a"></script>
-<script src="assets/scene-floor.js?v=20261213a"></script>
-<script src="assets/scenes.js?v=20261213a"></script>
-<script src="assets/lessons-gpu.js?v=20261213a"></script>
-<script src="assets/lessons-ai-stack.js?v=20261213a"></script>
-<script src="assets/lessons-cluster.js?v=20261213a"></script>
-<script src="assets/lessons-datacenter.js?v=20261213a"></script>
-<script src="assets/lessons-machine.js?v=20261213a"></script>
-<script src="assets/lessons-cpu.js?v=20261213a"></script>
-<script src="assets/lessons-os.js?v=20261213a"></script>
-<script src="assets/lessons-gpu-basics.js?v=20261213a"></script>
-<script src="assets/lessons-sm.js?v=20261213a"></script>
-<script src="assets/lessons-kvcache.js?v=20261213a"></script>
-<script src="assets/lessons-quant.js?v=20261213a"></script>
-<script src="assets/lessons-pipeline.js?v=20261213a"></script>
-<script src="assets/glossary.js?v=20261213a"></script>
-<script src="assets/lessons-diagnose.js?v=20261213a"></script>
-<script src="assets/lessons-industry.js?v=20261213a"></script>
-<script src="assets/lessons-serving.js?v=20261213a"></script>
-<script src="assets/lessons-runtimes.js?v=20261213a"></script>
-<script src="assets/lessons-local-ai.js?v=20261213a"></script>
-<script src="assets/lessons-tpu.js?v=20261213a"></script>
-<script src="assets/practice.js?v=20261213a"></script>
+<script src="assets/lesson-meta.js?v=20261214a"></script>
+<script src="assets/lesson-traces.js?v=20261214a"></script>
+<script src="assets/scene-floor.js?v=20261214a"></script>
+<script src="assets/scenes.js?v=20261214a"></script>
+<script src="assets/lessons-gpu.js?v=20261214a"></script>
+<script src="assets/lessons-ai-stack.js?v=20261214a"></script>
+<script src="assets/lessons-cluster.js?v=20261214a"></script>
+<script src="assets/lessons-datacenter.js?v=20261214a"></script>
+<script src="assets/lessons-machine.js?v=20261214a"></script>
+<script src="assets/lessons-cpu.js?v=20261214a"></script>
+<script src="assets/lessons-os.js?v=20261214a"></script>
+<script src="assets/lessons-gpu-basics.js?v=20261214a"></script>
+<script src="assets/lessons-sm.js?v=20261214a"></script>
+<script src="assets/lessons-kvcache.js?v=20261214a"></script>
+<script src="assets/lessons-quant.js?v=20261214a"></script>
+<script src="assets/lessons-pipeline.js?v=20261214a"></script>
+<script src="assets/glossary.js?v=20261214a"></script>
+<script src="assets/lessons-diagnose.js?v=20261214a"></script>
+<script src="assets/lessons-industry.js?v=20261214a"></script>
+<script src="assets/lessons-serving.js?v=20261214a"></script>
+<script src="assets/lessons-runtimes.js?v=20261214a"></script>
+<script src="assets/lessons-local-ai.js?v=20261214a"></script>
+<script src="assets/lessons-tpu.js?v=20261214a"></script>
+<script src="assets/practice.js?v=20261214a"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1704,7 +1704,6 @@ function syncStep(lesson) {
   // On phones, keep the diagram on screen after a step change from a control below it.
   if (lesson.lastStage !== undefined && lesson.lastStage !== index && lesson === activeLesson) revealScene(lesson);
   const stepMoved = lesson.lastStage !== index;
-  const dir = lesson.lastStage === undefined || index > lesson.lastStage ? 1 : -1; // text slides in from the side you are heading to
   lesson.lastStage = index;
   if (lesson === activeLesson) requestAnimationFrame(() => phoneLabels(lesson.scene));
   if (lesson.state) {
@@ -1723,9 +1722,10 @@ function syncStep(lesson) {
     const explain = lesson.panel.closest(".explanation");
     if (explain && explain.scrollTop) explain.scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
     // Fade the step text in place once the key idea and the change list are filled in, so every
-    // box arrives together; the buttons and toggles stay put so the eye can rest on them.
-    if (!motion.matches) [...lesson.panel.querySelectorAll(":scope > :not(.controls, .sa-toggles, .step-switch, .key-hints, .steps, [hidden])")].slice(0, 8).forEach((box, i) =>
-      box.animate([{opacity:0,transform:`translateX(${dir*16}px)`},{opacity:1,transform:"none"}],{duration:300,delay:i*30,easing:"cubic-bezier(.2,.7,.2,1)",fill:"backwards"}));
+    // box arrives together; Back/Next stay put so the eye can rest on them.
+    // Opacity only: a sideways or staggered slide reads as the text drifting.
+    if (!motion.matches) lesson.panel.querySelectorAll(":scope > :not(.controls, .step-switch, .key-hints, .steps, [hidden])").forEach((box) =>
+      box.animate([{opacity:0},{opacity:1}],{duration:220,easing:"ease-out",fill:"backwards"}));
   }
   // A link may have changed the address already while its hashchange event is still queued;
   // a redraw must not write the old address back over it. routedHash is the last address this
@@ -1846,8 +1846,8 @@ function routeChapter() {
     // A new lesson fades in as one picture instead of cutting over, and the rail keeps its link in view.
     const section = $(lesson.id);
     section.querySelector(".explanation")?.scrollTo(0, 0);
-    if (!motion.matches) section.querySelectorAll(":scope > .workbench > .visual-cell, :scope > .workbench > .explanation").forEach((box, i) =>
-      box.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:260,delay:i*40,easing:"cubic-bezier(.2,.7,.2,1)",fill:"backwards"}));
+    if (!motion.matches) section.querySelectorAll(":scope > .workbench > .visual-cell, :scope > .workbench > .explanation").forEach((box) =>
+      box.animate([{opacity:0},{opacity:1}],{duration:240,easing:"ease-out",fill:"backwards"}));
     const rail = courseNav.closest(".rail"), link = navLinks.get(lesson.id);
     if (rail && link && rail.scrollHeight > rail.clientHeight) {
       const r = rail.getBoundingClientRect(), l = link.getBoundingClientRect();
@@ -2124,6 +2124,6 @@ routeChapter();
 window.__hpcBooted = true;
 
 </script>
-<script src="assets/glossary-ui.js?v=20261213a"></script>
+<script src="assets/glossary-ui.js?v=20261214a"></script>
 <script>document.documentElement.classList.remove("booting");if(!window.__hpcBooted)document.documentElement.classList.add("boot-failed");</script>
 </body></html>

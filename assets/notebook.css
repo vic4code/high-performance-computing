@@ -430,6 +430,16 @@ html[data-chapter] .workbench-step { color: var(--chap); }
   html.fit-lesson .explanation > * { flex: none; }
   html.fit-lesson .explanation > .panel:has(> .controls.step-switch) { min-height: 100%; box-sizing: border-box; }
   html.fit-lesson .explanation > .panel > .controls.step-switch { border-top: 1px solid var(--line); box-shadow: 0 -12px 14px -6px var(--panel); }
+  /* Back/Next sit on the same line on every step: the panel has no bottom padding, visible toggles take
+     the free room above the buttons, and the buttons keep one height (two lines of label room), so short and
+     long steps end alike. The key hints are dropped here because the step strip already shows "← / →". */
+  html.fit-lesson .explanation { overflow-x: hidden; scroll-padding-bottom: 84px; }
+  html.fit-lesson .explanation > .panel:has(> .controls.step-switch) { padding-bottom: 0; }
+  html.fit-lesson .explanation > .panel > .key-hints { display: none; }
+  html.fit-lesson .explanation > .panel > .controls.step-switch { bottom: 1px; padding-bottom: 12px; }
+  html.fit-lesson .explanation > .panel > .controls.step-switch button { height: 52px; min-width: 0; padding-block: 4px; line-height: 1.2; white-space: normal; overflow: hidden; }
+  html.fit-lesson .explanation > .panel > .sa-toggles:has(.sa-toggle:not([hidden])) { margin-top: auto; }
+  html.fit-lesson .explanation > .panel > .sa-toggles:has(.sa-toggle:not([hidden])) ~ .controls.step-switch { margin-top: 0; }
   /* Every metric value keeps two lines of room, so a value that wraps on one step and not the next never
      resizes the diagram (a resize redraws it and cuts the step's change glow and entrance short). */
   html.fit-lesson .sa-canvas:not(.sa-compact) > .metric-strip .metric dd { -webkit-line-clamp: 2; height: calc(2 * 1.32em); }
