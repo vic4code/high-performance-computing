@@ -2071,7 +2071,10 @@
     let step = 0;
     const ctx = () => ({ step, ...values });
 
-    function render(animate) {
+    // relayout: the drawing changed size just after a step (a card above or the marker list below
+    // grew or shrank). Redraw against the same step start, so the change glow and the moves play on.
+    function render(animate, relayout = false) {
+      if (relayout) animate = true;
       const c = ctx();
       const current = def.steps[step];
       tag.textContent = resolve(current.tag, c) ?? def.tag ?? "Step";
@@ -2116,11 +2119,13 @@
       scene.box = scene.compact ? null : box.split(/\s+/).map(Number);
       scene.frame = box.split(/\s+/).map(Number); // the lesson's own frame, also on phones (card markers)
       scene.asMarker = new Set();
-      const previous = scene.prev;
+      const previous = relayout ? scene.stepPrev : scene.prev;
+      scene.prev = previous;
       // Fast clicking: finish whatever the last step was still doing before measuring, so moves never
       // stack up and the reader is never made to wait.
       scene.svgEl.getAnimations?.({ subtree: true }).forEach((a) => { if (a.id === "sa-move" || a.id === "sa-exit" || a.animationName === "sa-enter") a.finish(); });
-      const flip = animate && !motion.matches && previous.size > 0 ? snapshotKeys() : null;
+      const flip = relayout ? scene.stepFlip : animate && !motion.matches && previous.size > 0 ? snapshotKeys() : null;
+      if (animate && !relayout) Object.assign(scene, { stepPrev: previous, stepFlip: flip, stepAt: performance.now() });
       // Later layout passes compare against the previous step too, so change highlights survive.
       const redraw = () => { scene.prev = previous; scene.render((painter) => def.draw(painter, c), animate); };
       scene.render((painter) => def.draw(painter, c), animate);
@@ -2413,7 +2418,7 @@
       if (reframed || narrow !== scene.narrow || compact !== scene.compact || !scene.drawnScale || Math.abs(scale - scene.drawnScale) > scene.drawnScale * 0.01) {
         scene.narrow = narrow;
         scene.compact = compact;
-        render(false);
+        render(false, !motion.matches && scene.stepPrev?.size > 0 && performance.now() - scene.stepAt < 700);
       }
     };
     if ("ResizeObserver" in window) {
