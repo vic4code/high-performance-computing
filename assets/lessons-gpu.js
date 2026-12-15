@@ -32,13 +32,14 @@
   ];
   const jobState = ["Not launched yet", "Queued · in a stream", "Queued · submitted to the device", "Running", "Completed", "Completed"];
   const hostState = ["Calling torch.matmul", "Launch returned · next line", "Running other Python code", "Running other Python code", "Waits on the event, then reads", "Unchanged"];
+  const hostShort = ["calls torch.matmul", "launch returned", "runs other code", "runs other code", "waits, then reads", "unchanged"];
   const focus = [["fw"], ["libs"], ["drv", "libs"], ["dev"], ["dev", "fw"], ["drv"]];
 
   L.stack = {
     id: "stack",
     title: "CUDA, ROCm, and drivers",
     goal: "Follow one GPU job down the software stack and see when it is queued, running, and completed.",
-    viewBox: "-420 -500 900 790",
+    viewBox: "-440 -410 1100 690",
     compactViewBox: "-200 -480 510 770",
     toggles: [{ id: "vendor", label: "Platform", options: [["nvidia", "NVIDIA"], ["amd", "AMD"]] }],
     steps: [
@@ -67,49 +68,52 @@
       // Device: the base board. Software layers float above it as shelves along the back edge.
       p.block({ key: "dev", x: 0, y: 0, z: 0, w: 340, d: 200, h: 46, tone: lit.includes("dev") ? "active" : "base", label: ["Device · " + v.dev], fs: 14 });
       const shelves = [
-        { id: "drv", z: 150, label: ["Kernel-mode driver", c.step === 5 && c.vendor === "nvidia" ? "nvdriver (third-party module)" : v.drv] },
-        { id: "libs", z: 265, label: ["User-space libraries + runtime", v.libs] },
-        { id: "fw", z: 380, label: ["Framework", v.fw] },
+        { id: "drv", z: 150, label: ["Kernel-mode driver"], sig: c.step === 5 ? "swapped" : "" },
+        { id: "libs", z: 265, label: ["User-space libraries + runtime"] },
+        { id: "fw", z: 380, label: ["Framework"] },
       ];
-      for (const s of shelves) p.block({ key: s.id, x: 0, y: 0, z: s.z, w: 340, d: 50, h: 46, tone: lit.includes(s.id) ? "active" : "base", label: s.label, fs: 12.5 });
+      for (const s of shelves) p.block({ key: s.id, x: 0, y: 0, z: s.z, w: 340, d: 50, h: 46, tone: lit.includes(s.id) ? "active" : "base", label: s.label, fs: 12.5, sig: [lit.includes(s.id), c.vendor, s.sig].join("|") });
       // Device contents: command queue, compute units, HBM, completed tray.
       for (let i = 0; i < 3; i += 1) p.block({ key: "slot" + i, x: 24 + i * 42, y: 76, z: 46, w: 36, d: 36, h: 8, tone: c.step === 2 && i === 0 ? "kv" : "base" });
-      p.caption({ key: "q-cap", at: [24, 120, 46], text: "command queue", fs: 12, anchor: "end" });
+      // Tray names sit clear of the board's top edge; the tray only reads "completed" once the job is.
+      p.caption({ key: "q-cap", at: [-40, 96, 46], text: "command queue", fs: 12, anchor: "end" });
       p.block({ key: "tray", x: 24, y: 140, z: 46, w: 120, d: 44, h: 8, tone: c.step >= 4 ? "pass" : "base" });
-      p.caption({ key: "t-cap", at: [24, 190, 46], text: "completed", fs: 12, anchor: "end" });
+      p.caption({ key: "t-cap", at: [-40, p.narrow ? 196 : 164, 46], text: c.step >= 4 ? "completed: matmul" : "completed: none yet", fs: 12, anchor: "end", sig: "tc" + (c.step >= 4) });
       p.block({ key: "units", x: 176, y: 76, z: 46, w: 84, d: 84, h: 40, tone: c.step === 3 ? "ink" : "base", top: v.units, fs: 14 });
-      p.block({ key: "hbm0", x: 280, y: 76, z: 46, w: 36, d: 40, h: 30, tone: c.step === 3 ? "kv" : "base", top: "HBM", fs: 11 });
-      p.block({ key: "hbm1", x: 280, y: 136, z: 46, w: 36, d: 40, h: 30, tone: c.step === 3 ? "kv" : "base", top: "HBM", fs: 11 });
+      p.block({ key: "hbm0", x: 278, y: 70, z: 46, w: 44, d: 52, h: 30, tone: c.step === 3 ? "kv" : "base", top: "HBM", fs: 11 });
+      p.block({ key: "hbm1", x: 278, y: 134, z: 46, w: 44, d: 52, h: 30, tone: c.step === 3 ? "kv" : "base", top: "HBM", fs: 11 });
       if (c.step === 3) {
-        p.wire({ key: "hbm-w0", path: [[280, 96, 64], [260, 104, 64]], state: "kv", width: "wide" });
-        p.wire({ key: "hbm-w1", path: [[280, 156, 64], [260, 140, 64]], state: "kv", width: "wide" });
+        p.wire({ key: "hbm-w0", path: [[278, 96, 64], [260, 104, 64]], state: "kv", width: "wide" });
+        p.wire({ key: "hbm-w1", path: [[278, 160, 64], [260, 140, 64]], state: "kv", width: "wide" });
       }
       // Host thread lane, beside the framework shelf.
-      p.pill({ key: "host", at: [340, 25, 410], dx: 70, dy: -70, anchor: "start", text: ["Host thread", hostState[c.step]], tone: c.step === 4 ? "active" : "dark", fs: 13 });
+      p.pill({ key: "host", at: [340, 50, 403], dx: 120, dy: 0, anchor: "start", text: ["Host thread", hostShort[c.step]], tone: c.step === 4 ? "active" : "dark", fs: 13 });
       if (c.step === 4) {
         p.wire({ key: "event", path: [[330, 200, 90], [330, 200, 380]], state: "soft" });
-        p.pill({ key: "event-pill", at: [330, 200, 220], dx: 36, dy: 0, anchor: "start", text: ["completion", "event"], tone: "pass", fs: 12 });
+        p.pill({ key: "event-pill", at: p.narrow ? [330, 200, 220] : [330, 200, 120], dx: p.narrow ? 36 : 210, dy: p.narrow ? 0 : 0, anchor: "start", text: ["completion", "event"], tone: "pass", fs: 12 });
       }
-      if (c.step === 2) p.pill({ key: "drv-note", at: [340, 25, 172], dx: 40, dy: 0, anchor: "start", text: ["sets up queues", "maps memory", "does not run the kernel"], tone: "light", fs: 12 });
-      if (swapped) p.pill({ key: "swap", at: [340, 25, 172], dx: 40, dy: 0, anchor: "start", text: c.vendor === "nvidia" ? ["only this layer", "is replaced"] : ["upstream Linux", "kernel driver"], tone: "active", fs: 12 });
+      if (c.step === 2) p.pill({ key: "drv-note", at: [340, 25, 172], dx: 120, dy: 0, anchor: "start", text: ["sets up queues", "maps memory", "does not run the kernel"], tone: "light", fs: 12 });
+      if (swapped) p.pill({ key: "swap", at: [340, 25, 172], dx: 120, dy: 0, anchor: "start", text: c.vendor === "nvidia" ? ["nvidia.ko → nvdriver", "only this layer changes"] : ["amdgpu: upstream", "Linux kernel driver"], tone: "active", fs: 12 });
       // The job token travels down a channel in front of the shelves.
       const [x, y, z] = tokenAt[c.step];
       const [px, py, pz] = tokenAt[Math.max(0, c.step - 1)];
       const tone = c.step >= 4 ? "pass" : c.step === 3 ? "active" : c.step === 0 ? "active" : "kv";
       p.block({ key: "token", x, y, z, w: 26, d: 26, h: 26, tone, sig: "t" + c.step, dim: swapped });
       if (c.step > 0 && c.step <= 4) p.travel({ path: [[px + 13, py + 13, pz + 13], [px + 13, 230, pz + 13], [x + 13, 230, z + 13], [x + 13, y + 13, z + 13]], tone: c.step >= 4 ? "pass" : "kv", duration: 1300, keep: false });
-      const label = c.step === 0 ? ["matmul(a, b)", "not launched yet"] : ["GPU kernel", jobState[c.step]];
-      p.pill({ key: "job", at: [x + 13, y + 13, z + 26], dx: -150, dy: -20, anchor: "end", text: label, tone: c.step === 0 ? "dark" : tone, fs: 13 });
+      const label = c.step === 0 ? ["matmul(a, b)", "not launched yet"] : c.step === 2 ? ["GPU kernel", "Queued · submitted", "to the device"] : ["GPU kernel", jobState[c.step]];
+      const wide = !p.narrow;
+      p.pill({ key: "job", at: [x + 13, y + 13, z + 26], dx: wide ? [-210, -210, -40, -175, 0, 0][c.step] : -150, dy: wide ? [-20, -20, -140, -210, -190, -190][c.step] : [-20, -20, -90, -100, -60, -60][c.step], anchor: "end", text: label, tone: c.step === 0 ? "dark" : tone, fs: 13 });
     },
     readouts(c) {
       const v = vendors[c.vendor];
       const done = c.step >= 4;
       return [
         ["Platform", v.name],
-        ["Layer in focus", ["Framework", "User-space libraries + runtime", "Kernel-mode driver (with user-space submit)", "Device", "Device → host", "Kernel-mode driver"][c.step]],
+        ["Layer in focus", ["Framework", "User-space libraries + runtime", "Driver + user-space submit", "Device", "Device → host", "Kernel-mode driver"][c.step]],
         ["GPU kernel", jobState[c.step], done ? "pass" : c.step === 0 ? null : "log"],
         ["Host thread", hostState[c.step]],
         ["Safe to read result?", done ? "Yes, after waiting on the event" : "No · not completed yet", done ? "pass" : "stop"],
+        ["Libraries + runtime", v.libs],
         ["Kernel-mode driver", c.step === 5 && c.vendor === "nvidia" ? "nvdriver · same role, other source" : v.drv],
       ];
     },
@@ -158,9 +162,10 @@
     id: "memory-precision",
     title: "Memory, bandwidth, and precision",
     goal: "Check whether work fits, what bandwidth changes, and what storing weights in fewer bits really saves.",
-    viewBox: (c) => (c.step <= 1 ? "-440 -260 900 540" : c.step <= 3 ? "-520 -230 960 500" : "-360 -200 720 480"),
+    // Steps 1-2: the box reaches 60 units further left (still height-limited at desktop, so nothing shrinks),
+    // which lets the segment pills clear the memory box instead of being clamped onto it.
+    viewBox: (c) => (c.step <= 1 ? "-535 -260 1030 540" : c.step <= 3 ? "-520 -230 960 500" : "-360 -200 720 480"),
     compactViewBox: (c) => (c.step <= 1 ? "-240 -260 480 740" : c.step <= 3 ? "-300 -200 560 560" : "-300 -180 600 460"),
-    legend: [["Weights", "#a84028"], ["KV cache", "#356283"], ["Workspace", "#a87a25"]],
     toggles: [
       { id: "mem", label: "GPU memory", steps: [0, 1], options: [["8", "8 GB"], ["16", "16 GB"]] },
       { id: "bw", label: "Memory bandwidth", steps: [0, 1], options: [["100", "100 GB/s"], ["200", "200 GB/s"]] },
@@ -204,7 +209,7 @@
       if (c.step <= 1) {
         const fits = mem >= 12;
         return [
-          ["Working set (fixed)", "12 GB = 8 weights + 3 KV + 1 workspace"],
+          ["Working set (fixed)", "12 GB (8 + 3 + 1)"],
           ["GPU memory", mem + " GB"],
           ["Does it fit?", fits ? "Yes · " + (mem - 12) + " GB free" : "No · " + (12 - mem) + " GB short", fits ? "pass" : "stop"],
           ["Transfer (fixed)", TRANSFER + " GB"],
@@ -217,9 +222,9 @@
         return [
           ["Weight storage", int4 ? "2 bytes (4 × 4-bit, packed)" : "8 bytes (4 × FP16)"],
           ["Scale overhead", int4 ? "+2 bytes · one FP16 scale for this group of 4" : "None"],
-          ["Group size in practice", int4 ? "One scale per block, e.g. 64 or 128 weights (TensorRT INT4)" : "—"],
           ["Rounding · 0.07", (int4 ? int4Text : fp16Text).replace("0.07 ", ""), int4 ? "stop" : null],
           ["Compute / accumulation", int4 ? "Unpack → FP16 multiply → FP32 sum" : "FP16 multiply → FP32 sum"],
+          ["Group size in practice", int4 ? "One scale per block, e.g. 64 or 128 weights (TensorRT INT4)" : "no groups (FP16 needs no scales)"],
           ["Dot product result", int4 ? f3(dot(deq)) + " (FP16 weights: " + f3(dot(fp16w)) + ")" : f3(dot(fp16w))],
         ];
       }
@@ -228,7 +233,7 @@
         ["Layout", split ? "3 isolated instances" : "Whole GPU"],
         ["Jobs running", split ? "3 (A, B, C)" : "1 (A)"],
         ["Memory", split ? "Each instance has its own slice" : "All memory for job A"],
-        ["Isolation", split ? "A busy job cannot use B's memory" : "—"],
+        ["Isolation", split ? "A busy job cannot use B's memory" : "One job owns the whole GPU"],
       ];
     },
     quiz: [
@@ -249,17 +254,17 @@
     // Desktop: memory on the left, transfer on the right. Phone: transfer below.
     const box = p.snapStation(S.place(p.narrow ? -80 : -230, p.narrow ? -20 : 70, 120, 120, 0));
     let z = 0;
-    const segs = [["weights", WORK.weights, "Weights · 8 GB"], ["kv", WORK.kv, "KV cache · 3 GB"], ["work", WORK.work, "Workspace · 1 GB"]];
+    const segs = [["weights", WORK.weights, "Weights 8 GB"], ["kv", WORK.kv, "KV cache 3 GB"], ["work", WORK.work, "Workspace 1 GB"]];
     segs.forEach(([tone, gb, text], i) => {
       p.block({ key: "seg-" + tone, x: box.x + 14, y: box.y + 14, z, w: 92, d: 92, h: gb * k, tone, dim: !focusFit });
-      p.pill({ key: "seg-l-" + tone, at: [box.x + 106, box.y + 60, z + gb * k / 2], dx: 60, dy: (1 - i) * 22, anchor: "start", text, tone: "light", fs: 13 });
+      p.pill({ key: "seg-l-" + tone, at: [box.x + 14, box.y + 60, z + gb * k / 2], dx: -185, dy: [36, -14, -64][i], anchor: "end", text, tone: "light", fs: 13 });
       z += gb * k;
     });
     const fits = mem >= 12;
     p.block({ key: "vram", x: box.x, y: box.y, z: 0, w: 120, d: 120, h: mem * k, tone: "glass", sig: "vram" + mem });
-    p.caption({ key: "vram-cap", at: [box.x + 120, box.y + 120, 0], text: "GPU memory · " + mem + " GB", tone: "strong", fs: 15 });
+    p.caption({ key: "vram-cap", at: [box.x + 160, box.y + 160, 0], text: "GPU memory · " + mem + " GB", tone: "strong", fs: 15 });
     if (!fits) p.line([box.x, box.y + 120, mem * k], [box.x + 120, box.y + 120, mem * k], { key: "cap-line", cls: "sa-wire", sig: "cap" + mem });
-    p.pill({ key: "fit", at: [box.x + 60, box.y + 60, 12 * k], dx: 0, dy: -70, text: ["Does it fit?", fits ? "Yes · " + (mem - 12) + " GB free" : "No · " + (12 - mem) + " GB short"], tone: fits ? "pass" : "stop", fs: 14, sig: "fit" + fits });
+    p.pill({ key: "fit", at: [box.x + 60, box.y + 60, 12 * k], dx: 160, dy: -80, text: ["Does it fit?", fits ? "Yes · " + (mem - 12) + " GB free" : "No · " + (12 - mem) + " GB short"], tone: fits ? "pass" : "stop", fs: 14, sig: "fit" + fits });
     // Transfer: HBM → compute, fixed 4 GB.
     const hb = p.snapStation(S.place(p.narrow ? -150 : 120, p.narrow ? 330 : 70, 70, 70, 54));
     const cu = p.snapStation(S.place(p.narrow ? 60 : 330, p.narrow ? 330 : 70, 80, 80, 54));
@@ -300,7 +305,7 @@
       cube(left + 54, rowV(4) + 10, "scale1", "work", null, "s");
       p.pill({ key: "scale-l", at: [left - 30, rowV(4)], dx: -14, dy: 0, anchor: "end", text: ["scale · FP16 · 2 bytes"], tone: "light", fs: 12, leader: false });
     }
-    p.caption({ key: "bytes", at: [left + 27, rowV(4) + 70], text: int4 ? "2 bytes + 2-byte scale" : "8 bytes · 4 × 2 bytes", tone: "active", fs: 15 });
+    p.caption({ key: "bytes", at: [left + 27, int4 ? rowV(4) + 52 : rowV(3) + 58], text: int4 ? "2 bytes + 2-byte scale" : "8 bytes · 4 × 2 bytes", tone: "active", fs: 15 });
     // Compute column.
     const mul = p.snapStation(S.place(p.narrow ? 120 : 150, p.narrow ? -40 : 30, 90, 90, 46));
     const acc = p.snapStation(S.place(p.narrow ? 120 : 320, p.narrow ? 150 : 30, 70, 70, 46));
@@ -323,7 +328,8 @@
     const board = S.place(0, 60, 300, 300, 26);
     p.block({ key: "board", ...board, z: 0, tone: "base", label: ["One physical GPU"], fs: 14 });
     if (!split) {
-      p.block({ key: "inst-a", ...S.place(0, -30, 180, 180, 46), z: 26, tone: "active", top: "Job A · all compute", fs: 15, sig: "whole" });
+      p.block({ key: "inst-a", ...S.place(0, -30, 180, 180, 46), z: 26, tone: "active", top: "Job A", fs: 18, sig: "whole" });
+      p.pill({ key: "iso", at: [110, -40], dx: 90, dy: -40, anchor: "start", text: ["one job", "all compute"], tone: "dark", fs: 13 });
       p.block({ key: "mem-0", ...S.place(0, 130, 150, 40, 16), z: 26, tone: "kv", sig: "whole" });
       p.pill({ key: "mem-a", at: [0, 250], dy: 0, leader: false, text: "all memory → job A", tone: "kv", fs: 13 });
     } else {
@@ -349,9 +355,9 @@
     id: "prefill-decode",
     title: "Prefill and decode",
     goal: "Watch one request turn three prompt tokens into a first token, then add one position per decode step.",
-    viewBox: "-420 -300 900 620",
+    viewBox: "-420 -270 900 620",
     compactViewBox: "-290 -300 580 760",
-    legend: [["Prompt token", "#efe3d3"], ["Output token", "#a84028"], ["KV cache position", "#356283"]],
+    legend: [["Prompt token", "#d9c4a3"], ["Output token", "#a84028"], ["KV cache position", "#356283"]],
     toggles: [{ id: "batch", label: "Requests decoding together", steps: [5], options: [["1", "1 request"], ["32", "32 requests"]] }],
     steps: [
       { name: "Send", tag: "Request", title: "Send three prompt tokens",
@@ -413,10 +419,14 @@
       // Next-token distribution beside the token row.
       if (c.step >= 2 && c.step <= 4) {
         const o = outputs[c.step - 2];
-        const bx = p.narrow ? -300 : U(5) + 60, by = p.narrow ? TOK_V + 150 : TOK_V - 80;
+        const bx = p.narrow ? -300 : U(5) + 50, by = p.narrow ? TOK_V + 150 : TOK_V - 80;
         p.caption({ key: "dist-cap", at: [bx, by - 12], text: "next token · pick “" + o.token + "”", fs: 12, anchor: "start", sig: o.token });
+        // Rows grow with the label size so each word fits inside its bar.
+        // Every bar starts wide enough for its longest word, so short-probability rows keep their text.
+        const bh = Math.max(20, p.sz(12) * 1.3);
+        const base = Math.max(130, Math.max(...o.dist.map(([w, pr]) => (w + " " + pr.toFixed(2)).length)) * p.sz(12) * 0.6 + p.sz(12) * 0.75 + 16);
         o.dist.forEach(([word, prob], i) => {
-          p.rect({ key: "bar" + i, x: bx, y: by + i * 26, w: 40 + prob * 200, h: 20, tone: i === 0 ? "active" : "base", text: word + " " + prob.toFixed(2), fs: 12, sig: word });
+          p.rect({ key: "bar" + i, x: bx, y: by + i * (bh + 6), w: base + prob * 150, h: bh, tone: i === 0 ? "active" : "base", text: word + " " + prob.toFixed(2), fs: 12, sig: word });
         });
         p.travel({ path: [[...S.iso(120, M_V), 44], [...S.iso(bx, by + 10), 0]], delay: c.step === 2 ? 0 : 1300, duration: 600, keep: false });
       }
@@ -434,13 +444,13 @@
       p.caption({ key: "tl-send", at: [x0, y0 - 8], text: "request sent · t = 0", fs: 12, anchor: "start" });
       if (c.step >= 2) {
         p.rect({ key: "tl-ttft", x: x0, y: y0, w: TTFT * scaleX, h: 10, tone: "active", sig: "ttft" });
-        p.caption({ key: "tl-ttft-l", at: [x0, y0 + 28], text: "time to first token · " + TTFT + " ms", tone: "active", fs: 12, anchor: "start" });
+        p.caption({ key: "tl-ttft-l", at: [x0, y0 + 12 + p.sz(12)], text: "time to first token · " + TTFT + " ms", tone: "active", fs: 12, anchor: "start" });
       }
       for (let i = 1; i < outCount; i += 1) {
         const start = x0 + (TTFT + (i - 1) * TBT) * scaleX;
         p.rect({ key: "tl-tbt" + i, x: start + 2, y: y0, w: TBT * scaleX - 2, h: 10, tone: "kv", sig: "tbt" });
       }
-      if (outCount >= 2) p.caption({ key: "tl-tbt-l", at: [x0 + TTFT * scaleX + 10, y0 + 28], text: "time between tokens · " + TBT + " ms", tone: "kv", fs: 12, anchor: "start" });
+      if (outCount >= 2) p.caption({ key: "tl-tbt-l", at: [x0 + TTFT * scaleX + 10, y0 - 8], text: "time between tokens · " + TBT + " ms", tone: "kv", fs: 12, anchor: "start" });
     },
     readouts(c) {
       const kv = [0, 3, 3, 4, 5, 5][c.step];
@@ -449,9 +459,9 @@
         ["Phase", ["Queued", "Prefill", "Prefill → first token", "Decode", "Decode", "Compare"][c.step]],
         ["KV cache positions", String(kv)],
         ["Output tokens", out ? outputs.slice(0, out).map((o) => o.token).join(" ") : "none yet"],
-        ["This step reads", ["—", "3 prompt tokens + weights", "last prompt position", "token “fast” + KV p1–p3 + weights", "token “for” + KV p1–p4 + weights", c.batch === "1" ? "weights once per token" : "weights once per 32 tokens"][c.step]],
-        ["Time to first token", c.step >= 2 ? TTFT + " ms from request send (illustrative)" : "—"],
-        ["Time between tokens", out >= 2 ? TBT + " ms (illustrative)" : "—"],
+        ["This step reads", ["nothing yet (queued)", "3 prompt tokens + weights", "last prompt position", "token “fast” + KV p1–p3 + weights", "token “for” + KV p1–p4 + weights", c.batch === "1" ? "weights once per token" : "weights once per 32 tokens"][c.step]],
+        ["Time to first token", c.step >= 2 ? TTFT + " ms from request send (illustrative)" : "known after the first token"],
+        ["Time between tokens", out >= 2 ? TBT + " ms (illustrative)" : "known after the second token"],
       ];
     },
     quiz: [
@@ -478,7 +488,7 @@
     id: "gpu-links",
     title: "Two GPUs, one job",
     goal: "Separate each GPU's path to its own memory from the link between GPUs, then watch an all-reduce.",
-    viewBox: "-280 -290 840 620",
+    viewBox: "-280 -250 840 620",
     compactViewBox: "-180 -280 650 700",
     floorTile: 300 / 8, // Eight cells between the two cards' matching corners.
     legend: [["Local memory path", "#356283"], ["GPU-to-GPU link", "#a84028"]],
@@ -516,10 +526,14 @@
         p.sprite({ key: "die" + i, kind: "chip", x: x + 70, y: 22, z: 16, w: 80, d: 70, h: 36, tone: hot ? "active" : "base", state: hot ? "busy" : undefined, top: "GPU " + i, fs: 14, sig: "d" + hot });
         p.sprite({ key: "hbmA" + i, kind: "hbm", x: x + 60, y: 112, z: 16, w: 40, d: 36, h: 30, tone: "kv", state: c.step === 1 ? "busy" : undefined, sig: "h" + (c.step === 1) });
         p.sprite({ key: "hbmB" + i, kind: "hbm", x: x + 120, y: 112, z: 16, w: 40, d: 36, h: 30, tone: "kv", state: c.step === 1 ? "busy" : undefined, sig: "h" + (c.step === 1) });
-        const local = [[x + 110, 118, 26], [x + 110, 92, 26]]; // HBM → compute (a read)
+        // HBM → compute (a read). On the local-path step it arcs above the parts so the path itself shows.
+        const local = c.step === 1 ? [[x + 110, 130, 48], [x + 110, 130, 96], [x + 110, 57, 96], [x + 110, 57, 54]] : [[x + 110, 130, 48], [x + 110, 92, 54]];
         p.wire({ key: "local" + i, path: local, state: c.step === 1 ? "kv" : "idle", width: "wide", sig: "l" + (c.step === 1) });
-        if (c.step === 1) p.travel({ path: local, tone: "kv", duration: 700, keep: false, r: 8 });
-        p.pill({ key: "val" + i, at: [x + 110, 130, 46], dx: i ? 80 : -80, dy: i ? 40 : 30, anchor: i ? "start" : "end", text: ["GPU " + i + " memory", "holds " + card.val], tone: after ? "pass" : "kv", fs: 13, sig: "v" + card.val });
+        if (c.step === 1) {
+          p.flow({ path: local, tone: "kv", count: 3, period: 1200 });
+          p.travel({ path: local, tone: "kv", duration: 900, keep: false, r: 8 });
+        }
+        p.pill({ key: "val" + i, at: i ? [x + 160, 112, 46] : [x + 60, 130, 46], dx: i ? 80 : -60, dy: -70, anchor: i ? "start" : "end", text: ["GPU " + i + " memory", "holds " + card.val], tone: after ? "pass" : "kv", fs: 13, sig: "v" + card.val });
       });
       // GPU-to-GPU link (physical).
       const link = [[220, 80, 10], [300, 80, 10]];
@@ -540,7 +554,7 @@
       if (after) p.pill({ key: "sum", at: [260, 80, 60], dx: 0, dy: -120, text: ["2 + 3 = 5 on both"], tone: "pass", fs: 14 });
       // Scaling bars (screen space).
       if (c.step === 5) {
-        const y = p.narrow ? 380 : -250, x = p.narrow ? -260 : 150, k = 3.4;
+        const y = p.narrow ? 380 : -236, x = p.narrow ? -260 : -270, k = 3.4;
         const comm = c.path === "fast" ? 8 : 30;
         // Rows grow with the label size, so captions and bars never run into each other.
         const L = p.sz(12), bh = Math.max(18, L * 1.4), gap = Math.max(10, L * 0.6);
@@ -551,8 +565,10 @@
         p.rect({ key: "two", x, y: y2, w: 50 * k, h: 18, tone: "active", text: "compute 50" });
         p.rect({ key: "comm", x: x + 50 * k + 2, y: y2, w: comm * k, h: 18, tone: "kv", text: comm >= 20 ? "exchange " + comm : "", sig: "c" + comm });
         const result = (50 + comm) + " ms · " + (100 / (50 + comm)).toFixed(2).replace(/0$/, "") + "×";
-        if (p.narrow || p.min > 13) p.caption({ key: "sc3", at: [x, y3], text: result, tone: "active", fs: 13, anchor: "start" });
-        else p.caption({ key: "sc3", at: [x + (50 + comm) * k + 10, y2 + 14], text: result, tone: "active", fs: 13, anchor: "start" });
+        // The speed-up already shows in the metric card and caption bar; keep the short form beside the bars.
+        const resultText = comm < 20 ? "+ exchange " + comm + " = " + (50 + comm) + " ms" : result;
+        if (p.narrow || p.min > 13) p.caption({ key: "sc3", at: [x, y3], text: resultText, tone: "active", fs: 13, anchor: "start" });
+        else p.caption({ key: "sc3", at: [x + (50 + comm) * k + 10, y2 + 14], text: resultText, tone: "active", fs: 13, anchor: "start" });
       }
     },
     readouts(c) {
@@ -562,9 +578,9 @@
         ["GPU 0 memory", after ? "5" : "2", after ? "pass" : null],
         ["GPU 1 memory", after ? "5" : "3", after ? "pass" : null],
         ["Local memory paths", c.step === 1 ? "Busy · each GPU reads its own HBM" : "Separate from the link"],
-        ["GPU-to-GPU path", pathName(c) + " · " + (c.step === 3 ? "carrying 2 → GPU 1 and 3 → GPU 0" : c.step === 5 ? "exchange " + (c.path === "fast" ? 8 : 30) + " ms (illustrative)" : "idle"), c.step === 3 ? "log" : null],
+        ["GPU-to-GPU path", pathName(c) + " · " + (c.step === 3 ? "carrying 2 and 3" : c.step === 5 ? (c.path === "fast" ? 8 : 30) + " ms" : "idle"), c.step === 3 ? "log" : null],
         ["Collective library", n.lib + " · software, not a wire"],
-        ["Speed-up", c.step === 5 ? (c.path === "fast" ? "1.72× (58 ms vs 100 ms, illustrative)" : "1.25× (80 ms vs 100 ms, illustrative)") : "Not guaranteed · measure"],
+        ["Speed-up", c.step === 5 ? (c.path === "fast" ? "1.72× · 58 vs 100 ms" : "1.25× · 80 vs 100 ms") : "Not guaranteed · measure"],
       ];
     },
     quiz: [

@@ -71,7 +71,7 @@
       for (let i = 0; i < 6; i += 1) {
         const col = i < 3 ? 0 : 1;
         const ghost = i === 5;
-        (ghost ? B : M)({ key: s + "-hbm" + i, x: col ? 300 : 40, y: 50 + (i % 3) * 76, z: 14, w: 60, d: 64, h: 24, tone: ghost ? "ghost" : "kv", top: ghost ? "off" : "16GB", fs: 10.5, sig: "h100hbm" + i });
+        (ghost ? B : M)({ key: s + "-hbm" + i, x: col ? 300 : 40, y: 50 + (i % 3) * 76, z: 14, w: 60, d: 64, h: 24, tone: ghost ? "ghost" : "kv", top: ghost ? "off" : undefined, fs: 10.5, sig: "h100hbm" + i });
       }
     }
     if (step === 0 && side === "right") {
@@ -81,14 +81,14 @@
         for (let j = 0; j < 2; j += 1) B({ key: s + "-xcd" + i + j, x: ix + 6 + j * 38, y: iy + 8, z: 22, w: 34, d: 76, h: 16, tone: "ink", sig: "xcd3" + i + j });
       }
       for (let i = 0; i < 8; i += 1) {
-        M({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 24, tone: "kv", top: "24GB", fs: 10.5, sig: "mi300hbm" + i });
+        M({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 24, tone: "kv", fs: 10.5, sig: "mi300hbm" + i });
       }
     }
     if (step === 1 && side === "left") {
-      for (let j = 0; j < 2; j += 1) B({ key: s + "-die" + j, x: 104 + j * 104, y: 50, z: 14, w: 88, d: 220, h: 20, tone: "ink", top: "die " + j, fs: 11, sig: "b200die" + j });
       B({ key: s + "-hbi", x: 192, y: 110, z: 14, w: 16, d: 100, h: 12, tone: "pass", sig: "nvhbi" });
+      for (let j = 0; j < 2; j += 1) B({ key: s + "-die" + j, x: 104 + j * 104, y: 50, z: 14, w: 88, d: 220, h: 20, tone: "ink", top: "die " + j, fs: 11, sig: "b200die" + j });
       for (let i = 0; i < 8; i += 1) {
-        M({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 24, tone: "kv", top: "24GB", fs: 10.5, sig: "b200hbm" + i });
+        M({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 24, tone: "kv", fs: 10.5, sig: "b200hbm" + i });
       }
     }
     if (step === 1 && side === "right") {
@@ -98,7 +98,7 @@
         for (let j = 0; j < 4; j += 1) B({ key: s + "-xcd" + i + j, x: ix + 8, y: 58 + j * 52, z: 22, w: 68, d: 46, h: 16, tone: "ink", top: "XCD", fs: 9.5, sig: "xcd4" + i + j });
       }
       for (let i = 0; i < 8; i += 1) {
-        M({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 30, tone: "kv", top: "36GB", fs: 10.5, sig: "mi355hbm" + i });
+        M({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 30, tone: "kv", fs: 10.5, sig: "mi355hbm" + i });
       }
     }
   }
@@ -110,7 +110,7 @@
     for (let i = 0; i < 8; i += 1) {
       const gx = ox + 30 + (i % 4) * 92, gy = oy + (i < 4 ? 30 : 220);
       spots.push([gx + 32, gy + 32]);
-      p.sprite({ key: side + "-gpu" + i, kind: "chip", x: gx, y: gy, z: 14, w: 64, d: 64, h: 26, tone: "active", state: "busy", top: "GPU" + i, fs: 10.5, sig: side + "g" + i });
+      p.sprite({ key: side + "-gpu" + i, kind: "chip", x: gx, y: gy, z: 14, w: 64, d: 64, h: 26, tone: "active", state: "busy", fs: 10.5, sig: side + "g" + i });
     }
     if (side === "left") {
       p.block({ key: "nvswitch", x: ox + 60, y: oy + 128, z: 14, w: 280, d: 64, h: 22, tone: "pass", top: "NVSwitch", fs: 12, sig: "nvs" });
@@ -135,10 +135,10 @@
     let z = 10;
     slabs.forEach(([label, tone], i) => {
       // Phones draw each group as one tall tray: their larger labels need the whole face.
-      const sw = tone === "pass", n = p.compact ? 1 : sw ? 2 : 3;
+      const sw = tone === "pass", n = p.compact ? 1 : 2;
       for (let k = 0; k < n; k += 1) {
         // The named tray is taller so its two-line face label fits without growing into the next tray.
-        const named = k === (sw || p.compact ? 0 : 1), th = p.compact ? 96 : named ? 64 : sw ? 20 : 28;
+        const named = k === (sw || p.compact ? 0 : 1), th = p.compact ? 96 : named ? 76 : sw ? 20 : 28;
         p.sprite({ key: side + "-slab" + i + (k ? "-" + k : ""), kind: sw ? "switch" : "server", x: ox - 20, y: oy + 20, z, w: 160, d: 120, h: th, tone, state: sw ? undefined : "busy", label: named ? [label] : undefined, labelAt: "face", fs: 11, sig: side + label + i + k });
         z += th;
       }
@@ -150,7 +150,7 @@
     id: "gpu-packages",
     title: "Inside the package: NVIDIA vs AMD",
     goal: "Compare GPU packages, 8-GPU boards and 72-GPU racks side by side: dies, HBM stacks and the links between GPUs.",
-    viewBox: (c) => (c.step <= 2 ? "-300 -50 1090 720" : "-240 -230 900 800"),
+    viewBox: (c) => (c.step <= 2 ? "-300 -50 1090 720" : "-240 -270 900 800"),
     compactViewBox: (c) => (c.step <= 2 ? "-320 -40 700 820" : "-180 -440 700 700"),
     legend: [["Compute die", "#3a3439"], ["HBM stack", "#356283"], ["GPU / tray", "#a84028"], ["Switch / link", "#2e7556"]],
     steps: [
@@ -192,7 +192,7 @@
       const kind = c.step === 3 ? "rack" : "package";
       const [lx, ly] = origin(p, "left", kind), [rx, ry] = origin(p, "right", kind);
       const front = kind === "rack" ? [60, 160] : [200, 320];
-      p.pill({ key: "name-l", at: [lx + front[0], ly + front[1], 10], dx: -40, dy: 60, text: [v.left.name, v.left.hbm], tone: "dark", fs: 12, sig: "nl" + c.step });
+      p.pill({ key: "name-l", at: [lx + front[0], ly + front[1], 10], dx: -80, dy: kind === "rack" ? 60 : 96, text: [v.left.name, v.left.hbm], tone: "dark", fs: 12, sig: "nl" + c.step });
       p.pill({ key: "name-r", at: [rx + front[0], ry + front[1], 10], dx: 40, dy: p.narrow ? 60 : 78, text: [v.right.name, v.right.hbm], tone: "kv", fs: 12, sig: "nr" + c.step });
     },
     readouts(c) {
@@ -289,7 +289,7 @@
       // Its 8 GPUs (one rank each once srun starts) and its NIC.
       const { nic, gpus } = slurmParts(F, id);
       const comm = c.step === 3 && !spare;
-      p.sprite({ key: "nic" + id, kind: "switch", ...nic, z: NODE_H, h: 10, tone: comm ? "pass" : "base", state: comm ? "busy" : failed ? "off" : "idle", top: p.narrow ? undefined : "NIC", fs: 11, sig: "nic" + id + comm + failed });
+      p.sprite({ key: "nic" + id, kind: "switch", ...nic, z: NODE_H, h: 10, tone: comm ? "pass" : "base", state: comm ? "busy" : failed ? "off" : "idle", fs: 11, sig: "nic" + id + comm + failed });
       const gTone = failed ? "stop" : busy ? "active" : live ? "pass" : "base";
       const gState = failed ? "off" : busy ? "busy" : "idle";
       gpus.forEach((g, i) => p.sprite({ key: "g" + id + i, kind: "chip", ...g, z: NODE_H, h: 8, tone: gTone, state: gState, sig: "g" + id + i + gTone + gState }));
@@ -308,7 +308,7 @@
     id: "slurm-cluster",
     title: "Deploy a training job on a Slurm GPU cluster",
     goal: "Follow one multi-node training job from sbatch to running ranks, collective traffic and recovery after a node fails.",
-    viewBox: "-470 -150 1110 750",
+    viewBox: "-570 -150 1310 750",
     compactViewBox: "-330 -230 620 700",
     legend: [["Scheduler / queue", "#a87a25"], ["Allocated node / GPU", "#a84028"], ["Fabric traffic", "#2e7556"], ["Checkpoint data", "#356283"]],
     toggles: [{ id: "vendor", label: "Cluster", options: [["nvidia", "NVIDIA · InfiniBand"], ["amd", "AMD · RoCEv2"]] }],
@@ -356,30 +356,30 @@
       }
       if (c.step === 1) {
         p.travel({ path: [...slurmCtl(F), mid(F.A, NODE_H), mid(F.B, NODE_H)], tone: "pass", label: "alloc", duration: 1000, keep: false, r: 14 });
-        p.pill({ key: "s-p", at: mid(F.ctld, 72), dx: -30, dy: -60, anchor: "end", text: ["GRES gpu:8 per node", v.gres], tone: "pass", fs: 12, sig: "gres" + c.vendor });
+        p.pill({ key: "s-p", at: mid(F.ctld, 72), dx: p.narrow ? 0 : 70, dy: -60, anchor: p.narrow ? "middle" : "start", text: ["GRES gpu:8 per node", v.gres], tone: "pass", fs: 12, sig: "gres" + c.vendor });
       }
       if (c.step === 2) {
-        p.pill({ key: "s-p", at: mid(F.B, 56), dx: p.narrow ? 0 : -60, dy: p.narrow ? -80 : 210, anchor: p.narrow ? "middle" : "end", text: ["16 ranks · 1 per GPU", "MASTER_ADDR = node A"], tone: "active", fs: 12, sig: "srun" });
+        p.pill({ key: "s-p", at: p.narrow ? mid(F.B, 56) : mid(F.A, NODE_H), dx: p.narrow ? 0 : 100, dy: p.narrow ? -80 : -170, anchor: p.narrow ? "middle" : "start", text: ["16 ranks · 1 per GPU", "MASTER_ADDR = node A"], tone: "active", fs: 12, sig: "srun" });
       }
       if (c.step === 3) {
         // GPU → NIC → leaf switch → NIC → GPU (GPUDirect RDMA: the CPU stays out of the path).
         const gpuTop = (id, i) => { const g = slurmParts(F, id).gpus[i]; return [g.x + g.w / 2, g.y + g.d / 2, NODE_H + 10]; };
         p.travel({ path: [gpuTop("A", 1), ...slurmCable(F, "A"), ...slurmCable(F, "B").reverse(), gpuTop("B", 1)], tone: "pass", label: "AR", duration: 1400, keep: false, r: 12 });
-        p.pill({ key: "s-p", at: [F.leaf[0] + F.leaf[2] / 2, F.leaf[1], 22], dx: p.narrow ? 0 : 60, dy: -90, anchor: "middle", text: [v.comm + " ring + tree", "GPUDirect RDMA · " + v.fabric], tone: "pass", fs: 12, sig: "comm" + c.vendor });
+        p.pill({ key: "s-p", at: [F.leaf[0] + F.leaf[2] / 2, F.leaf[1], 22], dx: p.narrow ? 0 : 150, dy: p.narrow ? -90 : -160, anchor: "middle", text: [v.comm + " ring + tree", "GPUDirect RDMA · " + v.fabric], tone: "pass", fs: 12, sig: "comm" + c.vendor });
       }
       if (c.step === 4) {
         p.travel({ path: [mid(F.A, 30), mid(F.fs, 40)], tone: "kv", label: "ckpt", duration: 1000, keep: false, r: 14 });
-        p.pill({ key: "s-p", at: mid(F.B, 56), dx: p.narrow ? 0 : -60, dy: p.narrow ? -80 : 210, anchor: p.narrow ? "middle" : "end", text: ["Node B fails → drain", "requeue · resume on node C"], tone: "stop", fs: 12, sig: "rec" + c.vendor });
+        p.pill({ key: "s-p", at: p.narrow ? mid(F.B, 56) : mid(F.C, 56), dx: 0, dy: p.narrow ? -80 : -340, anchor: "middle", text: p.narrow ? ["Node B fails → drain", "requeue · resume on node C"] : ["Node B fails → drain", "requeue", "resume on node C"], tone: "stop", fs: 12, sig: "rec" + c.vendor });
       }
     },
     readouts(c) {
       const v = slurmVendor[c.vendor];
       return [
         ["Job state", ["PENDING · in queue", "RUNNING · nodes allocated", "RUNNING · 16 ranks started", "RUNNING · training", "REQUEUED → RUNNING"][c.step], c.step === 4 ? "stop" : "pass"],
-        ["Nodes", ["none yet · spare: C", "A, B (same leaf switch)", "A, B", "A, B", "A, C (B drained)"][c.step]],
+        ["Nodes", ["none yet", "A, B (same leaf switch)", "A, B", "A, B", "A, C (B drained)"][c.step]],
         ["GPUs (GRES)", ["requested gpu:8 × 2", "gpu:8 on A and B · " + v.gres, "16 GPUs · 1 rank each", "16 GPUs · 1 rank each", "16 GPUs after restart"][c.step]],
-        ["Launch", c.step < 2 ? "—" : "srun → 16 tasks · " + v.ctr],
-        ["Collectives", c.step < 3 ? "—" : v.comm + " over " + v.fabric],
+        ["Launch", c.step < 2 ? "not yet (step 3)" : "srun → 16 tasks · " + v.ctr],
+        ["Collectives", c.step < 3 ? "not yet (step 4)" : v.comm + " over " + v.fabric],
         ["Recovery", c.step < 4 ? "checkpoint every N steps" : "health check (" + v.health + ") drains B · --requeue"],
       ];
     },
@@ -413,7 +413,7 @@
     id: "cluster-optimization",
     title: "Optimize a multi-node GPU job",
     goal: "Bind each rank near its GPU and NIC, keep traffic on its rail, measure collectives, overlap them with compute, and protect goodput.",
-    viewBox: "-410 -210 940 730",
+    viewBox: "-510 -110 1080 600",
     compactViewBox: (c) => (c.step === 3 ? "-300 -220 740 740" : "-300 -110 740 650"),
     legend: [["Good path", "#2e7556"], ["Slow path", "#9f2b26"], ["GPU work", "#a84028"], ["Measured traffic", "#356283"]],
     toggles: [
@@ -461,14 +461,16 @@
       const v = optVendor[c.vendor];
       const F = p.narrow ? OPT_TALL : OPT_WIDE;
       const node = (key, [ox, oy], label) => {
+        // Part names only on node 0; node 1 is the same board, so its chips stay unlabeled.
+        const tag = (t) => (key === "n0" ? t : undefined);
         p.block({ key: key, x: ox, y: oy, z: 0, w: 360, d: 160, h: 14, tone: "base", label: [label], fs: 11, sig: key + c.step });
         // CPU sockets and GPUs are chips on the node's board; the NICs stay plain cards.
-        p.sprite({ key: key + "-s0", kind: "chip", x: ox + 20, y: oy + 20, z: 14, w: 60, d: 120, h: 18, tone: c.step === 0 && c.bind === "good" ? "pass" : "ink", state: c.step === 0 && c.bind === "good" ? "busy" : "idle", top: "CPU0", fs: 10, sig: key + "s0" + c.step + c.bind });
-        p.sprite({ key: key + "-s1", kind: "chip", x: ox + 280, y: oy + 20, z: 14, w: 60, d: 120, h: 18, tone: c.step === 0 && c.bind === "bad" ? "stop" : "ink", state: c.step === 0 && c.bind === "bad" ? "hot" : "idle", top: "CPU1", fs: 10, sig: key + "s1" + c.step + c.bind });
+        p.sprite({ key: key + "-s0", kind: "chip", x: ox + 20, y: oy + 20, z: 14, w: 60, d: 120, h: 18, tone: c.step === 0 && c.bind === "good" ? "pass" : "ink", state: c.step === 0 && c.bind === "good" ? "busy" : "idle", top: tag("CPU0"), fs: 10, sig: key + "s0" + c.step + c.bind });
+        p.sprite({ key: key + "-s1", kind: "chip", x: ox + 280, y: oy + 20, z: 14, w: 60, d: 120, h: 18, tone: c.step === 0 && c.bind === "bad" ? "stop" : "ink", state: c.step === 0 && c.bind === "bad" ? "hot" : "idle", top: tag("CPU1"), fs: 10, sig: key + "s1" + c.step + c.bind });
         for (let g = 0; g < 2; g += 1) {
           const slow = c.step === 4 && key === "n1" && g === 1;
-          p.sprite({ key: key + "-g" + g, kind: "chip", x: ox + 100 + g * 90, y: oy + 20, z: 14, w: 70, d: 56, h: 22, tone: slow ? "stop" : "active", state: slow ? "hot" : "busy", top: slow ? "slow" : "GPU" + g, fs: 10, sig: key + "g" + g + slow });
-          p.block({ key: key + "-nic" + g, x: ox + 100 + g * 90, y: oy + 100, z: 14, w: 70, d: 40, h: 14, tone: c.step === 1 ? "pass" : "base", top: "NIC" + g, fs: 10, sig: key + "nic" + g + (c.step === 1) });
+          p.sprite({ key: key + "-g" + g, kind: "chip", x: ox + 100 + g * 90, y: oy + 20, z: 14, w: 70, d: 56, h: 22, tone: slow ? "stop" : "active", state: slow ? "hot" : "busy", top: slow ? "slow" : tag("GPU" + g), fs: 10, sig: key + "g" + g + slow });
+          p.block({ key: key + "-nic" + g, x: ox + 100 + g * 90, y: oy + 100, z: 14, w: 70, d: 40, h: 14, tone: c.step === 1 ? "pass" : "base", top: tag("NIC" + g), fs: 10, sig: key + "nic" + g + (c.step === 1) });
         }
       };
       node("n0", F.n0, "Node 0");
@@ -497,16 +499,21 @@
       if (c.step === 1) p.pill({ key: "o-p", at: [F.rails[0][0] + 80, F.rails[0][1], 22], dx: p.narrow ? 0 : 60, dy: p.narrow ? -70 : -170, anchor: "middle", text: ["GPU k → NIC k → leaf k", "one hop for collectives"], tone: "pass", fs: 12, sig: "rails" });
       if (c.step === 2) {
         p.travel({ path: [nicFront("n0", 0), railIn(0), nicFront("n1", 0)], tone: "kv", label: "bw", duration: 1100, keep: false, r: 12 });
-        p.pill({ key: "o-p", at: [F.rails[1][0] + 80, F.rails[1][1] + 40, 22], dx: p.narrow ? 0 : -190, dy: p.narrow ? 70 : 70, anchor: "middle", text: [v.test, "busbw vs link speed"], tone: "kv", fs: 12, sig: "test" + c.vendor });
+        p.pill({ key: "o-p", at: [F.rails[1][0] + 80, F.rails[1][1] + 40, 22], dx: p.narrow ? 0 : -500, dy: 70, anchor: "middle", text: [v.test, "busbw vs link speed"], tone: "kv", fs: 12, sig: "test" + c.vendor });
       }
       if (c.step === 3) {
-        const tx = p.narrow ? -260 : 40;
-        p.rect({ key: "bw-comp", x: tx, y: -190, w: 340, h: 26, tone: "active", text: "backward compute", fs: 12 });
-        for (let k = 0; k < 3; k += 1) p.rect({ key: "bw-comm" + k, x: tx + 100 + k * 112, y: -150, w: 104, h: 26, tone: "kv", sig: "bucket" + k });
-        p.pill({ key: "o-p", at: [tx + 385, -124], dx: -60, dy: 50, anchor: "end", text: [v.comm + " all-reduce · 3 buckets", "exposed: last bucket only"], tone: "dark", fs: 12, sig: "overlap" + c.vendor });
+        const tx = p.narrow ? -260 : 100;
+        const ty = p.narrow ? -190 : -90;
+        // A timeline for GPU0 on node 0: the backward pass on top, the three all-reduce buckets under it.
+        // Buckets 1 and 2 finish under compute; only bucket 3 runs past its end (the exposed part).
+        p.rect({ key: "bw-comp", x: tx, y: ty, w: 340, h: 26, tone: "active", text: "GPU0 backward compute", fs: 12 });
+        for (let k = 0; k < 3; k += 1) p.rect({ key: "bw-comm" + k, x: tx + (p.narrow ? 100 + k * 112 : 60 + k * 136), y: ty + 34, w: p.narrow ? 104 : 130, h: 26, tone: k === 2 ? "stop" : "kv", text: k === 2 ? "exposed" : "bucket " + (k + 1), fs: 12, sig: "bucket" + k });
+        const gpu0 = [ax + 135, ay + 48, 38];
+        const [gx, gy] = [(gpu0[0] - gpu0[1]) * 0.8660254, (gpu0[0] + gpu0[1]) * 0.5 - gpu0[2]];
+        p.pill({ key: "o-p", at: p.narrow ? [tx + 385, ty + 66] : gpu0, dx: p.narrow ? -60 : tx - 8 - gx, dy: p.narrow ? 40 : ty + 30 - gy, anchor: "end", text: [v.comm + " all-reduce · 3 buckets", "exposed: last bucket only"], tone: "dark", fs: 12, sig: "overlap" + c.vendor });
       }
       if (c.step === 4) {
-        p.pill({ key: "o-p", at: [F.n1[0] + 225, F.n1[1] + 48, 38], dx: 40, dy: 120, anchor: "start", text: ["1 slow GPU → all ranks wait", v.health + " · drain node"], tone: "stop", fs: 12, sig: "strag" + c.vendor });
+        p.pill({ key: "o-p", at: [F.n1[0] + 225, F.n1[1] + 48, 38], dx: p.narrow ? 40 : -30, dy: p.narrow ? 120 : 150, anchor: p.narrow ? "start" : "end", text: ["1 slow GPU → all ranks wait", v.health + " · drain node"], tone: "stop", fs: 12, sig: "strag" + c.vendor });
       }
     },
     readouts(c) {
@@ -516,7 +523,7 @@
         ["Data path", c.step === 0 ? (c.bind === "bad" ? "CPU1 → socket link → GPU0 → NIC1 (slow)" : "CPU0 → GPU0 → NIC0 (local)") : c.step === 1 ? "GPU k → NIC k → leaf k" : c.step === 2 ? v.comm + " across both nodes" : c.step === 3 ? v.link + " + RDMA, overlapped" : "barrier at every collective", c.step === 0 && c.bind === "bad" ? "stop" : "pass"],
         ["Tool", ["srun --cpu-bind=map_ldom · nvidia-smi topo -m", "fabric topology / Slurm topology plugin", v.test, "DDP buckets / FSDP prefetch", v.health + " · checkpoint timer"][c.step]],
         ["What to look for", ["no cross-socket traffic", "one hop per collective", "busbw close to link speed", "only the last bucket exposed", "all ranks equally fast"][c.step]],
-        ["Checkpoint interval", c.step === 4 ? "√(2 × 2 min × 480 min) ≈ 44 min (illustrative)" : "—"],
+        ["Checkpoint interval", c.step === 4 ? "√(2 × 2 min × 480 min) ≈ 44 min (illustrative)" : "worked out in step 5"],
       ];
     },
     quiz: [

@@ -280,7 +280,7 @@
     id: "vendor-map",
     title: "Intel, AMD and NVIDIA: who builds what",
     goal: "Map CPUs, GPUs, networking, foundry, deals, standards and software for the three companies, and see where they compete and where they depend on each other.",
-    viewBox: "-540 -190 1160 660",
+    viewBox: "-760 -190 1360 660",
     compactViewBox: "-330 -170 900 660",
     legend: [["Contested layer", "#a84028"], ["Shared / cooperating", "#2e7556"], ["Cooperation link", "#356283"], ["Company", "#3a3439"]],
     toggles: [{ id: "view", label: "View", options: [["compete", "Compete"], ["coop", "Cooperate"]] }],
@@ -385,38 +385,47 @@
       // plain tiles: at that size the parts are too small to show the contested/shared colour.
       const KIND = p.compact ? {} : { cpu: "chip", gpu: "gpu-card", net: "switch" };
       const fab = (o) => (p.compact ? p.block(o) : p.sprite({ ...o, kind: "datahall", labelAt: "face" }));
+      // Product names only on the row the step is about (all twelve at once collide and turn into
+      // a long list of numbered markers); the row names on the right still say what each row is.
+      const focus = { 0: "cpu", 1: "gpu", 2: "net", 6: "sw" }[c.step];
       for (const l of ["sw", "net", "gpu", "cpu"]) {
         for (const v of VM_ORDER) {
           const tone = s.shelf[v + "." + l] || "base";
-          const label = (p.compact && VM_SHORT[v + "." + l]) || VM[v][l];
-          const o = { key: "vm-" + v + "-" + l, x: G.X(v), y: G.Y(l), z: 0, w: G.w, d: G.d, h: G.h, tone, label, fs: 13, sig: v + l + tone, icon: ICON[l], link: STEP[l] };
+          const named = l === focus;
+          const label = named ? (p.compact && VM_SHORT[v + "." + l]) || VM[v][l] : undefined;
+          const o = { key: "vm-" + v + "-" + l, x: G.X(v), y: G.Y(l), z: 0, w: G.w, d: G.d, h: G.h, tone, label, fs: 13, sig: v + l + tone + (named ? "n" : ""), icon: ICON[l], link: STEP[l] };
           if (KIND[l]) p.sprite({ ...o, kind: KIND[l], labelAt: "face" });
           else p.block(o);
         }
       }
-      fab({ key: "vm-fab-intel", x: G.X("intel"), y: G.Y("fab"), z: 0, w: G.w, d: G.d, h: G.h, tone: s.slab.intel, label: ["Intel Foundry"], fs: 13, sig: "fi" + s.slab.intel, icon: "disk", link: 4 });
-      fab({ key: "vm-fab-tsmc", x: G.X("amd"), y: G.Y("fab"), z: 0, w: G.X("nvidia") + G.w - G.X("amd"), d: G.d, h: G.h, tone: s.slab.tsmc, label: [p.compact ? "TSMC" : "TSMC · makes AMD and NVIDIA dies"], fs: 13, sig: "ft" + s.slab.tsmc, icon: "disk", link: 4 });
+      fab({ key: "vm-fab-intel", x: G.X("intel"), y: G.Y("fab"), z: 0, w: G.w, d: G.d, h: G.h, tone: s.slab.intel, label: c.step === 3 ? ["Intel Foundry"] : undefined, fs: 13, sig: "fi" + s.slab.intel + (c.step === 3), icon: "disk", link: 4 });
+      fab({ key: "vm-fab-tsmc", x: G.X("amd"), y: G.Y("fab"), z: 0, w: G.X("nvidia") + G.w - G.X("amd"), d: G.d, h: G.h, tone: s.slab.tsmc, label: c.step === 3 ? [p.compact ? "TSMC" : "TSMC · makes AMD and NVIDIA dies"] : undefined, fs: 13, sig: "ft" + s.slab.tsmc + (c.step === 3), icon: "disk", link: 4 });
       // Row names at the right end of each row.
-      if (!p.compact) VM_ROW_NAME.forEach((name, r) => p.caption({ key: "vm-rn" + r, at: [G.X("nvidia") + G.w + 24, r * 80 + 20, 0], text: name, tone: "strong", fs: 13, anchor: "start" }));
+      if (!p.compact) VM_ROW_NAME.forEach((name, r) => p.caption({ key: "vm-rn" + r, at: [G.X("nvidia") + G.w + 56, r * 80 + 14, 0], text: name, tone: "strong", fs: 13, anchor: "start" }));
       // Shared standards and frameworks sit on the company tiles: UALink, NVLink Fusion, PyTorch.
-      const slab = (key, from, to, tone, label, short) => p.block({ key, x: G.X(from) + 8, y: -76, z: 30, w: G.X(to) + G.w - G.X(from) - 16, d: 32, h: 24, tone, label: [p.compact ? short : label], fs: 12.5, sig: key + tone, link: 6 });
-      if (s.torch) slab("vm-torch", "amd", "nvidia", s.torch, "PyTorch · torch.cuda on CUDA and ROCm", "PyTorch");
-      if (s.ualink) slab("vm-ualink", "intel", "amd", s.ualink, "UALink · AMD, Intel + others", "UALink");
+      const slab = (key, from, to, tone, label, short) => p.block({ key, x: G.X(from) + 8, y: -76, z: 30, w: G.X(to) + G.w - G.X(from) - 16, d: 32, h: 24, tone, top: p.compact ? short : label, fs: 12.5, sig: key + tone, link: 6 });
+      if (s.torch) slab("vm-torch", "amd", "nvidia", s.torch, "PyTorch on CUDA and ROCm", "PyTorch");
+      if (s.ualink) slab("vm-ualink", "intel", "amd", s.ualink, "UALink", "UALink");
       if (s.fusion) slab("vm-fusion", "nvidia", "nvidia", s.fusion, "NVLink Fusion", "NVLink F.");
       // Live meter: Intel's own host-CPU claim (a vendor claim, labelled as such).
       if (c.step === 0 && view === "compete") p.gauge({ key: "vm-g", at: G.top("intel.cpu"), dx: -330 - P(...G.top("intel.cpu"))[0], dy: -90 - P(...G.top("intel.cpu"))[1], value: 73, text: "73%", label: "Xeon hosts (Intel claim)", tone: "kv", sig: "g73" });
       // Timeline (Deals) or one line per layer (Recap): upper left on wide screens, below on phones.
       const tl = c.step === 4 ? VM_DEALS[view] : c.step === 7 ? VM_RECAP[view] : null;
       if (tl) {
-        const x0 = p.narrow ? -300 : -520, w = p.narrow ? 760 : 330;
-        const y0 = p.narrow ? 510 : -150;
+        // Wide: 480 units fit the longest line (28 characters) without turning it into a marker.
+        const x0 = p.narrow ? -300 : -740, w = p.narrow ? 760 : 480;
+        const y0 = p.narrow ? 510 : -165;
         p.caption({ key: "vm-tl-h", at: [x0, y0 - 14], text: c.step === 7 ? "One line per layer" : view === "coop" ? "Cross-company deals" : "Acquisitions", tone: "strong", fs: 13, anchor: "start", sig: "h" + c.step + view });
-        rows(p, "vm-tl", x0, y0, w, tl, view === "coop" ? "pass" : "active");
+        const tone = view === "coop" ? "pass" : "active";
+        // Wide screens: a tighter pitch keeps the last row clear of the top-left tiles.
+        if (p.narrow) rows(p, "vm-tl", x0, y0, w, tl, tone);
+        else tl.forEach((text, i) => p.rect({ key: "vm-tl" + i, x: x0, y: y0 + i * Math.max(28, p.min * 1.35), w, h: 22, tone, text, fs: 12.5, sig: "vm-tl" + tone + text }));
       }
       // Worksheet with the step's facts and arithmetic (top right).
       const card = VM_CARD[view][c.step];
-      if (card) p.card({ key: "vm-card", title: card[0], rows: card[1], corner: "tr", sig: "card" + c.step + view });
-      else p.pill({ key: "vm-p", at: [G.X("nvidia") + G.w, G.Y("sw") + G.d / 2, G.h], dx: 0, dy: -150, text: view === "coop" ? ["Rivals share fabs,", "specs and deals"] : ["Every layer is", "contested"], tone: view === "coop" ? "pass" : "active", fs: 12.5, sig: "p" + c.step + view });
+      // Bottom left is empty floor; the top right would cover the company towers.
+      if (card) p.card({ key: "vm-card", title: card[0], rows: card[1], corner: "bl", sig: "card" + c.step + view });
+      else p.pill({ key: "vm-p", at: [G.X("nvidia") + G.w, G.Y("sw") + G.d / 2, G.h], dx: 0, dy: -150, text: view === "coop" ? ["Rivals share fabs, specs, deals"] : ["Every layer is contested"], tone: view === "coop" ? "pass" : "active", fs: 12.5, sig: "p" + c.step + view });
     },
     readouts(c) {
       const view = c.view === "coop" ? "coop" : "compete";
@@ -491,7 +500,7 @@
       check: "Match the list to the workload: FP64, sparse, mixed precision or energy",
     },
     {
-      name: "SPEC CPU 2017 · STREAM", tile: ["SPEC ·", "STREAM"], short: "SPEC",
+      name: "SPEC CPU 2017 · STREAM", tile: ["SPEC", "STREAM"], short: "SPEC",
       metric: "SPEC ratio · MB/s", who: "SPEC · STREAM (Univ. of Virginia)",
       fact: "SPECspeed is time-based, SPECrate is throughput; STREAM reports sustainable MB/s",
       measure: { axis: "STREAM · MB/s", scale: "illustrative shape", bars: [["Copy", 0.95, "kv"], ["Scale", 0.93, "kv"], ["Add", 1, "kv"], ["Triad", 1, "active"]] },
@@ -501,7 +510,7 @@
       check: "Rate vs rate, base vs base, per socket or per system; ask for STREAM too",
     },
     {
-      name: "Artificial Analysis · Arena", tile: ["AA ·", "Arena"], short: "AA · Arena",
+      name: "Artificial Analysis · Arena", tile: ["AA", "Arena"], short: "AA · Arena",
       metric: "system tok/s vs model score", who: "Artificial Analysis · Arena",
       fact: "AA: models, API endpoints and systems · Arena: measures model performance, not hardware",
       measure: { axis: "two different questions", scale: "illustrative shape", bars: [["system tok/s", 0.85, "kv"], ["model score", 0.6, "active"]] },
@@ -553,7 +562,7 @@
       fair: ["SPEC CPU 2017 metrics", [["SPECspeed", "time-based"], ["SPECrate", "throughput"], ["Compare", "base with base", true], ["SPECpower_ssj2008", "power + perf"]]],
     },
     {
-      measure: ["Two kinds of board", [["Artificial Analysis", "models, APIs, systems"], ["AA hardware", "system inference", true], ["Arena", "model performance"]]],
+      measure: ["Two kinds of board", [["AA", "models, APIs, systems"], ["AA hardware", "system inference", true], ["Arena", "model performance"]]],
       fair: ["Same model, two GPUs", [["Answer quality", "same on A and B"], ["Speed and cost", "differ", true], ["Pick the model", "model board"], ["Pick the GPU", "hardware board"]]],
     },
     {
@@ -579,7 +588,7 @@
     id: "benchmarks",
     title: "Read the scoreboards: benchmarks and leaderboards",
     goal: "Learn what MLPerf, InferenceX, the TOP500 family, SPEC/STREAM and model leaderboards measure, and how to compare their numbers fairly.",
-    viewBox: "-560 -230 1160 620",
+    viewBox: "-560 -230 1220 620",
     compactViewBox: "-420 -230 860 700",
     legend: [["Current board", "#a84028"], ["Fair comparison", "#2e7556"], ["Other systems / bars", "#356283"]],
     toggles: [{ id: "lens", label: "Lens", options: [["measure", "What it measures"], ["fair", "How to read it fairly"]] }],
@@ -672,23 +681,26 @@
       const ICON = ["matrix", "cloud", "gauge", "rack", "chip", "user"];
       G.tiles.forEach((t, i) => {
         const tone = c.step === 7 ? "pass" : c.step === 6 ? "kv" : i === c.step ? "active" : "base";
-        const label = p.compact ? [BM_STEPS[i].short] : BM_STEPS[i].tile;
-        p.block({ key: "bm-tile" + i, x: t.x, y: t.y, z: 0, w: t.w, d: t.d, h: 24, tone, label, fs: 12, sig: "t" + i + tone, icon: ICON[i], link: i + 1 });
+        // Wide screens name only the current tile: six names on these small tiles all became markers.
+        const named = p.compact || i === c.step;
+        const label = !named ? undefined : p.compact ? [BM_STEPS[i].short] : BM_STEPS[i].tile;
+        p.block({ key: "bm-tile" + i, x: t.x, y: t.y, z: 0, w: t.w, d: t.d, h: 24, tone, label, fs: 12, sig: "t" + i + tone + named, icon: ICON[i], link: i + 1 });
       });
-      // The current board.
-      p.block({ key: "bm-board", x: 0, y: 0, z: 0, w: 480, d: 200, h: 16, tone: "base", label: [b.name], fs: 12.5, sig: "board" + c.step });
+      // The current board (its name is the BENCHMARK readout above the drawing, so wide screens skip the label).
+      p.block({ key: "bm-board", x: 0, y: 0, z: 0, w: 480, d: 200, h: 16, tone: "base", label: p.compact ? [b.name] : undefined, fs: 12.5, sig: "board" + c.step });
       const chart = b[lens];
       if (chart) {
         p.block({ key: "bm-axis", x: 18, y: 18, z: 16, w: 4, d: 4, h: 160, tone: "ink", sig: "axis" });
-        p.caption({ key: "bm-metric", at: [20, 20, 214], text: chart.axis, tone: "strong", fs: 13, anchor: "end", sig: "m" + c.step + lens });
+        p.caption({ key: "bm-metric", at: [20, 20, 222], text: chart.axis, tone: "strong", fs: 13, anchor: "end", sig: "m" + c.step + lens });
         p.caption({ key: "bm-scale", at: p.compact ? [34, 20, 168] : [20, 20, 192], text: chart.scale, tone: chart.scale.startsWith("to scale") ? "pass" : "strong", fs: 12.5, anchor: p.compact ? "start" : "end", sig: "s" + c.step + lens });
         chart.bars.forEach(([label, frac, tone], i) => {
           const x = 100 + i * 95; // four bars still end inside the 480-wide board
           p.block({ key: "bm-bar" + i, x, y: 60, z: 16, w: 64, d: 64, h: Math.max(3, frac * 100), tone, sig: "bar" + c.step + lens + i });
         });
         // Bar names after every bar, so no bar hides the name of the one behind it.
-        // Drawn as callouts in front of each bar's foot so a tall bar never covers its own name.
-        chart.bars.forEach(([label], i) => p.pill({ key: "bm-bl" + i, at: [100 + i * 95 + 32, 124, 16], dx: -46, dy: 58, text: label, tone: "light", fs: 12.5, sig: "bl" + c.step + lens + i }));
+        // Drawn as callouts in front of each bar's foot so a tall bar never covers its own name;
+        // each one sits a little lower than the last so neighbouring names do not overlap.
+        chart.bars.forEach(([label], i) => p.pill({ key: "bm-bl" + i, at: [100 + i * 95 + 32, 124, 16], dx: -46, dy: p.narrow ? 58 : 58 + i * 26, text: label, tone: "light", fs: 12.5, sig: "bl" + c.step + lens + i }));
         // Results keep arriving from the selected benchmark onto its board.
         const t = G.tiles[c.step];
         if (t) {
@@ -697,7 +709,7 @@
           p.flow({ path, tone: "active", count: 3, period: 2000 });
         }
         // TOP500: a meter for how small HPCG is next to HPL (verified numbers).
-        if (c.step === 3 && lens === "measure") p.gauge({ key: "bm-g", at: [100 + 2 * 95 + 32, 92, 19], dx: 120, dy: 60, value: 0.96, max: 100, text: "≈ 1% of HPL", label: "HPCG", tone: "kv", sig: "hpcg" });
+        if (c.step === 3 && lens === "measure") p.gauge({ key: "bm-g", at: [100 + 2 * 95 + 32, 92, 19], dx: p.narrow ? 120 : 250, dy: p.narrow ? 60 : 150, value: 0.96, max: 100, text: "≈ 1% of HPL", label: "HPCG", tone: "kv", sig: "hpcg" });
       } else {
         // Recap: the four checks every board needs.
         BM_CHECKS.forEach((text, i) => p.block({ key: "bm-chk" + i, x: 20 + i * 115, y: 70, z: 16, w: 100, d: 70, h: 30, tone: lens === "fair" ? "pass" : "kv", label: [text], fs: 12, sig: "chk" + i + lens }));
@@ -862,7 +874,7 @@
     (v) => ["POC scorecard", v === "amd"
       ? [["Python code", "torch.cuda as is"], ["CUDA kernels", "HIPIFY → HIP", true], ["Accuracy", "= baseline?"], ["Speed", "tok/s vs target"]]
       : [["Code changes", "none (CUDA)", true], ["Accuracy", "= baseline"], ["Speed", "tok/s vs target"], ["Next", "profile + tune"]]],
-    (v) => ["Memory budget (illus.)", [["70B FP16 weights", "140 GB"], ["70B 4-bit weights", "≈ 35 GB"], ["KV per token", "≈ 0.33 MB"], ["KV, 100k tokens", "≈ 33 GB", "stop"],
+    (v) => ["Memory budget (illus.)", [["70B FP16 weights", "140 GB"], ["70B 4-bit weights", "≈ 35 GB"], ["KV 0.33 MB × 100k", "≈ 33 GB", "stop"],
       v === "amd" ? ["MI355X HBM3E", "288 GB", true] : ["Fix", "NVFP4 + KV offload", true]]],
     (v) => ["Utilization (illus.)", [["GPUs allocated", "8"], ["GPUs busy", "2 → 25%", "stop"], ["Fix", v === "amd" ? "quotas + lending" : "Run:ai pooling", true], ["Prove", "weekly busy %"]]],
     () => ["Cost per 1M tokens (illus.)", [["GPU-hour", "$3.00"], ["1,000 tok/s", "$0.83", "stop"], ["2,500 tok/s", "$0.33", true], ["Rule", "$/h ÷ tok/h × 1M"]]],
@@ -877,7 +889,8 @@
 
   function cpGeo(p) {
     if (p.narrow) return { stack: [0, 0], site: { x: 280, y: 280, w: 240, d: 200 }, users: { x: 120, y: 320, w: 120, d: 80 }, gpu: { w: 44, d: 56, dx: 54, dy: 76, x0: 16, y0: 16 }, sw: { y: 166, d: 26 } };
-    return { stack: [360, 0], site: { x: 0, y: 200, w: 280, d: 240 }, users: { x: 0, y: 80, w: 120, d: 80 }, gpu: { w: 50, d: 60, dx: 62, dy: 84, x0: 20, y0: 24 }, sw: { y: 192, d: 30 } };
+    // The users stand left of the cluster, so the worksheet card in the top-left corner never covers them.
+    return { stack: [360, 0], site: { x: 0, y: 200, w: 280, d: 240 }, users: { x: -120, y: 400, w: 120, d: 80 }, gpu: { w: 50, d: 60, dx: 62, dy: 84, x0: 20, y0: 24 }, sw: { y: 192, d: 30 } };
   }
   // Which customer element shows the problem in each step.
   const CP_PROBLEM = ["users", "gpu0", "gpu5", "users", "gpu5", "gpu3", "switch", "users", null];
@@ -886,7 +899,7 @@
     id: "customer-problems",
     title: "Real customer problems, NVIDIA and AMD answers",
     goal: "Walk through eight problems an AI field application engineer meets, see which NVIDIA or AMD product answers each, and how to prove it with numbers.",
-    viewBox: "-430 -210 1010 640",
+    viewBox: "-700 -210 1260 640",
     compactViewBox: "-330 -480 740 1180",
     legend: [["Customer problem", "#9f2b26"], ["Matching solution layer", "#2e7556"], ["Running GPU", "#a84028"], ["Tenant B / waiting", "#356283"]],
     toggles: [{ id: "vendor", label: "Vendor", options: [["nvidia", "NVIDIA"], ["amd", "AMD"]] }],
@@ -897,7 +910,8 @@
       copy: (c) => i === 8
         ? "Every case followed the same loop. Listen for the business pain (cost, time, risk), reproduce it on a small setup, measure it with the tool that matches the layer, propose the " + (c.vendor === "amd" ? "AMD" : "NVIDIA") + " product for that layer, and prove it with numbers on the customer's own workload. The diagram now lights the whole stack: each shelf answered one problem."
         : d[c.vendor === "amd" ? "amd" : "nvidia"].copy,
-      note: d.note,
+      // The sharing note is vendor-specific: the AMD text describes CPX, the NVIDIA one MIG.
+      note: i === 7 ? (c) => (c.vendor === "amd" ? d.note : ["Interview detail", "MIG splits one GPU into up to 7 isolated instances."]) : d.note,
     })),
     status: (c) => (c.vendor === "amd" ? "AMD" : "NVIDIA") + " · " + CP[c.step].name,
     draw(p, c) {
@@ -914,7 +928,7 @@
       CP.slice(0, 8).forEach((d, i) => {
         const lit = recap || i === c.step;
         const tone = lit ? "pass" : "base";
-        p.block({ key: "cp-shelf" + i, x: sx + 10, y: sy + 10, z: shelfZ(i), w: SW - 20, d: 140, h: shelfH, tone, label: [lit ? d[v].shelf : d.layer], fs: 12.5, sig: "sh" + i + tone + (lit ? v : ""), link: i + 1 });
+        p.block({ key: "cp-shelf" + i, x: sx + 10, y: sy + 10, z: shelfZ(i), w: SW - 20, d: 140, h: shelfH, tone, label: i === c.step ? [d[v].shelf] : undefined, fs: 12.5, sig: "sh" + i + tone + (lit ? v : ""), link: i + 1 });
       });
       p.block({ key: "cp-roof", x: sx, y: sy, z: shelfZ(8), w: SW, d: 160, h: 26, tone: "ink", label: [v === "amd" ? "AMD stack" : "NVIDIA stack"], fs: 13, sig: "roof" + v, icon: "rack" });
       // Customer site: GPUs, leaf switch, and the people who use it.
@@ -943,7 +957,8 @@
       }
       const swTone = recap ? "pass" : c.step === 6 ? "stop" : "base";
       p.sprite({ key: "cp-switch", kind: "switch", x: st.x + g.x0, y: st.y + G.sw.y, z: 16, w: st.w - 2 * g.x0, d: G.sw.d, h: 12, tone: swTone, state: swTone === "stop" ? "hot" : undefined, top: p.compact ? undefined : "leaf switch", fs: 11, sig: "sw" + swTone });
-      const u = G.users;
+      // The five-row recap card is taller, so on wide screens the users step forward to keep their heads clear.
+      const u = recap && !p.narrow ? { ...G.users, y: G.users.y + 80 } : G.users;
       const usersTone = recap ? "pass" : CP_PROBLEM[c.step] === "users" ? "stop" : "base";
       // The users are two people on the floor; the front one carries the group's name.
       const personTone = recap ? "pass" : usersTone === "stop" ? "stop" : "kv";
@@ -952,7 +967,7 @@
       // Requests keep flowing from users to the cluster.
       // Requests leave the users block from its right face (the label stays clear) and keep flowing.
       const u1 = [u.x + u.w, u.y + u.d / 2, 15];
-      const reqPath = st.x >= u.x + u.w ? [u1, [st.x + 10, u1[1], 16]] : [u1, [u.x + u.w + 70, u1[1], 15], [u.x + u.w + 70, st.y + 10, 16]];
+      const reqPath = st.x >= u.x + u.w ? (u1[1] < st.y + st.d ? [u1, [st.x + 10, u1[1], 16]] : [u1, [st.x + 10, u1[1], 15], [st.x + 10, st.y + st.d - 20, 16]]) : [u1, [u.x + u.w + 70, u1[1], 15], [u.x + u.w + 70, st.y + 10, 16]];
       p.wire({ key: "cp-req", path: reqPath, state: c.step === 3 ? "stop" : "kv", sig: "req" + (c.step === 3) });
       p.flow({ path: reqPath, tone: c.step === 3 ? "stop" : "kv", count: 2, period: 2200 });
       // Problem → matching shelf: a live link, and a meter on the problem.
@@ -969,11 +984,12 @@
         const m = CP_METER[c.step];
         if (m) {
           const [au, av] = P(...at);
-          const target = p.narrow ? [0, 640] : [60, 400];
+          const target = p.narrow ? [0, 640] : prob === "users" ? [-420, 360] : [60, 400];
           p.gauge({ key: "cp-g", at, dx: target[0] - au, dy: target[1] - av, value: m[1], text: m[2], label: m[0], tone: "stop", sig: "g" + c.step });
         }
       }
-      // Worksheet: the step's arithmetic (top left on wide screens).
+      // Worksheet: the step's arithmetic (top left on wide screens; cards keep to four rows so they end
+      // above the users' heads; on the five-row recap the users stand further forward).
       const card = CP_CARD[c.step](v);
       p.card({ key: "cp-card", title: card[0], rows: card[1], corner: "tl", sig: "card" + c.step + v });
     },

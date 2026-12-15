@@ -85,35 +85,35 @@
     amd: { rack: "Helios", gpu: "MI455X", cpu: "EPYC Venice", nic: "Vulcano", mem: "HBM4", lane: "CU", core: "Matrix core", up: "UALink over Ethernet", comm: "RCCL" },
   };
 
-  // Metric cards and live state: [Level, GPUs in view, Memory in view, Key link, Power/cooling].
+  // Metric cards and live state: [Level, GPUs in view, Memory in view, Key link, Power/cool].
   const READ = [
-    { nvidia: ["Data hall · 2 rows", "1,152 · 16 racks", "214 TB HBM3E", "IB NDR 400 Gb/s per GPU", "2 SUs × 1.2 MW TDP"],
+    { nvidia: ["Data hall · 2 rows", "1,152 · 16 racks", "214 TB HBM3E", "IB 400 Gb/s per GPU", "2.4 MW TDP (2 SUs)"],
       amd: ["Data hall · 2 rows", "1,152 · 16 racks", "496 TB HBM4", "Up to 2.4 Tb/s per GPU", "Rack power not published"] },
-    { nvidia: ["Power & cooling", "72 · one rack", "13.4 TB HBM3E", "8 shelves × 33 kW", "Liquid GPUs/CPUs + air"],
+    { nvidia: ["Power & cooling", "72 · one rack", "13.4 TB HBM3E", "8 shelves × 33 kW", "Liquid + air"],
       amd: ["Power & cooling", "72 · one rack", "31 TB HBM4", "Power shelf + busbar", "Liquid manifold"] },
-    { nvidia: ["Scalable unit · 8 racks", "576", "107 TB HBM3E", "Rails: 1 hop inside SU", "1.2 MW TDP per SU"],
-      amd: ["Row · 8 racks (illustr.)", "576", "248 TB HBM4", "Ethernet, UEC-ready NICs", "Liquid-cooled racks"] },
-    { nvidia: ["Rack · GB200 NVL72", "72 + 36 Grace CPUs", "13.4 TB HBM3E", "NVLink 130 TB/s", "8 power shelves × 33 kW"],
-      amd: ["Rack · Helios (ORW)", "72 MI455X", "31 TB HBM4", "UALoE 260 TB/s", "Busbar + liquid manifold"] },
-    { nvidia: ["Scale-up fabric", "72 · one NVLink domain", "13.4 TB HBM3E", "1.8 TB/s per GPU", "Liquid GPUs/CPUs + air"],
-      amd: ["Scale-up fabric", "72 · one UALoE domain", "31 TB HBM4", "3.6 TB/s per GPU, bi-dir", "Liquid-cooled switch trays"] },
-    { nvidia: ["Scale-out network", "72 → other racks", "13.4 TB HBM3E", "400 Gb/s per GPU", "Ports face the cold aisle"],
+    { nvidia: ["Pod · 8 racks", "576", "107 TB HBM3E", "Rails: 1 hop inside SU", "1.2 MW TDP per SU"],
+      amd: ["Row · 8 racks", "576", "248 TB HBM4", "Ethernet, UEC-ready", "Liquid-cooled racks"] },
+    { nvidia: ["Rack · GB200 NVL72", "72 + 36 Grace CPUs", "13.4 TB HBM3E", "NVLink 130 TB/s", "8 × 33 kW shelves"],
+      amd: ["Rack · Helios (ORW)", "72 MI455X", "31 TB HBM4", "UALoE 260 TB/s", "Busbar + liquid"] },
+    { nvidia: ["Scale-up fabric", "72 · NVLink domain", "13.4 TB HBM3E", "1.8 TB/s per GPU", "Liquid + air"],
+      amd: ["Scale-up fabric", "72 · UALoE domain", "31 TB HBM4", "3.6 TB/s bi-dir", "Liquid-cooled"] },
+    { nvidia: ["Scale-out network", "72 → other racks", "13.4 TB HBM3E", "400 Gb/s per GPU", "Ports: cold aisle"],
       amd: ["Scale-out network", "72 → other racks", "31 TB HBM4", "Up to 2.4 Tb/s per GPU", "Liquid-cooled rack"] },
-    { nvidia: ["Compute tray", "4 B200 + 2 Grace", "744 GB HBM3E", "NVLink-C2C 900 GB/s", "GPUs, CPUs liquid-cooled"],
-      amd: ["Compute tray", "4 MI455X + EPYC CPU", "1,728 GB HBM4", "Infinity Fabric CPU-GPU", "Liquid quick-disconnects"] },
-    { nvidia: ["GPU package · B200", "1 GPU · 2 dies", "186 GB HBM3E", "HBM 8 TB/s", "Liquid-cooled in NVL72"],
-      amd: ["GPU package · MI455X", "1 GPU · chiplets", "432 GB HBM4 · 12 stacks", "HBM 23.3 TB/s", "Direct liquid cooling"] },
-    { nvidia: ["One SM (Blackwell)", "1 SM of 1 GPU", "256 KB regs · 228 KB smem", "64 warps × 32 threads", "—"],
-      amd: ["One CU (CDNA 4)", "1 CU of 1 GPU", "160 KB LDS per CU", "Wavefront: 64 threads", "—"] },
-    { nvidia: ["All levels · one step", "1,152 in the hall", "214 TB HBM3E", "8 → 1.8 → 0.05 TB/s", "2.4 MW TDP (2 SUs)"],
-      amd: ["All levels · one step", "1,152 in the hall", "496 TB HBM4", "23.3 → 3.6 → 0.6 TB/s", "Liquid-cooled racks"] },
+    { nvidia: ["Compute tray", "4 B200 + 2 Grace", "744 GB HBM3E", "NVLink-C2C 900 GB/s", "Liquid: GPU, CPU"],
+      amd: ["Compute tray", "4 MI455X + EPYC", "1,728 GB HBM4", "Infinity Fabric", "Liquid-cooled"] },
+    { nvidia: ["GPU package · B200", "1 GPU · 2 dies", "186 GB HBM3E", "HBM 8 TB/s", "Liquid (NVL72)"],
+      amd: ["Package · MI455X", "1 GPU · chiplets", "432 GB HBM4", "HBM 23.3 TB/s", "Direct liquid"] },
+    { nvidia: ["One SM (Blackwell)", "1 SM of 1 GPU", "256 KB regs, 228 KB smem", "64 warps × 32 threads", "Liquid (NVL72)"],
+      amd: ["One CU (CDNA 4)", "1 CU of 1 GPU", "160 KB LDS per CU", "Wavefront: 64 threads", "Direct liquid"] },
+    { nvidia: ["All levels", "1,152 in the hall", "214 TB HBM3E", "8 → 1.8 → 0.05 TB/s", "2.4 MW TDP (2 SUs)"],
+      amd: ["All levels", "1,152 in the hall", "496 TB HBM4", "23.3 → 3.6 → 0.6 TB/s", "Liquid-cooled racks"] },
     { nvidia: ["Recap · 6 levels", "1,152 in the hall", "214 TB HBM3E", "Widest link inside", "2.4 MW TDP (2 SUs)"],
       amd: ["Recap · 6 levels", "1,152 in the hall", "496 TB HBM4", "Widest link inside", "Liquid-cooled racks"] },
   ];
 
   // Worksheet card per step: sourced arithmetic only.
   const SHEET = [
-    { nvidia: ["Hall worksheet", [["SUs in this hall", "2"], ["Racks: 2 × 8", "16"], ["GPUs: 16 × 72", "1,152", true], ["HBM: 16 × 13.4 TB", "214 TB"], ["Power: 2 × 1.2 MW", "2.4 MW", "work"]]],
+    { nvidia: ["Hall worksheet", [["Racks: 2 SUs × 8", "16"], ["GPUs: 16 × 72", "1,152", true], ["HBM: 16 × 13.4 TB", "214 TB"], ["Power: 2 × 1.2 MW", "2.4 MW", "work"]]],
       amd: ["Hall worksheet", [["Racks (illustrative)", "16"], ["GPUs: 16 × 72", "1,152", true], ["HBM: 16 × 31 TB", "496 TB", "kv"], ["Rack power", "not published"]]] },
     { nvidia: ["Rack power", [["PSUs per shelf", "6 × 5.5 kW"], ["Per shelf", "33 kW"], ["Shelves: 8 × 33 kW", "264 kW", "work"], ["Liquid", "GPUs, CPUs", "kv"], ["Air", "other parts"]]],
       amd: ["Air vs liquid", [["MI350X (air)", "1,000 W"], ["MI355X (liquid)", "1,400 W", "kv"], ["1,400 ÷ 1,000", "1.4×"], ["MI455X", "direct liquid", "kv"]]] },
@@ -178,7 +178,7 @@
     }
     p.sprite({ key: "op1", kind: "engineer", x: N ? 560 : 640, y: N ? 280 : 320, sig: "op1" });
     p.sprite({ key: "op2", kind: "engineer", x: N ? 360 : 360, y: N ? 280 : 320, tone: "pass", sig: "op2" });
-    p.pill({ key: "hall-p", at: [rowX(0), rowY(0), RH], dx: -30, dy: -110, anchor: "end", text: amd ? ["16 Helios racks", "click a rack to zoom"] : ["2 SUs × 8 NVL72 racks", "click a rack to zoom"], tone: "active", fs: 13, sig: "hallp" + c.vendor });
+    p.pill({ key: "hall-p", ...(N ? { at: [rowX(0), rowY(0), RH], dx: -30, dy: -110, anchor: "end" } : { at: [rowX(1), rowY(1) + 80, 0], dx: -20, dy: 180, anchor: "middle" }), text: amd ? ["16 Helios racks", "click a rack to zoom"] : ["2 SUs × 8 NVL72 racks", "click a rack to zoom"], tone: "active", fs: 13, sig: "hallp" + c.vendor });
   }
 
   /* --------------------------------------------------------------- step 2 · power & cooling */
@@ -204,9 +204,10 @@
     p.sprite({ key: "crah", kind: "cooling", ...air, h: 36, tone: "ink", state: "busy", top: "Air handler", fs: 12, sig: "air" + c.vendor });
     if (!amd) p.flow({ path: [[440, 360, 30], [440, 300, 30], [440, 300, 220]], tone: "stop", count: 3, period: 2200 });
     p.sprite({ key: "tech", kind: "engineer", x: 560, y: 480, sig: "tech" });
-    p.gauge({ key: "g-pw", at: amd ? [cdu.x + 80, cdu.y + 80, 30] : [0, 240, 10], dx: amd ? 60 : -20, dy: amd ? 20 : 120, anchor: amd ? "start" : "middle", label: amd ? "MI355X liquid" : "Shelves 8 × 33 kW", value: amd ? 1400 : 264, max: amd ? 1400 : 264, text: amd ? "1,400 W" : "264 kW", tone: amd ? "kv" : "work", sig: "gpw" + c.vendor });
+    p.gauge({ key: "g-pw", at: amd ? [cdu.x + 80, cdu.y + 80, 30] : [0, 0, 64], dx: amd ? 60 : -70, dy: amd ? 20 : -66, anchor: amd ? "start" : "middle", label: amd ? "MI355X liquid" : "8 × 33 kW =", value: amd ? 1400 : 264, max: amd ? 1400 : 264, text: amd ? "1,400 W" : "264 kW", tone: amd ? "kv" : "work", sig: "gpw" + c.vendor });
     if (amd) p.gauge({ key: "g-air", at: [air.x, air.y + air.d, 10], dx: -40, dy: 50, anchor: "end", label: "MI350X air", value: 1000, max: 1400, text: "1,000 W", tone: "work", sig: "gair" });
-    p.pill({ key: "plant-p", at: [R[0] + rk.sw + 20, R[1] + 23, rk.top * 0.35], dx: 130, dy: 40, anchor: "start", text: amd ? ["Manifold → compute", "and switch trays"] : ["Liquid: GPUs, CPUs", "air: everything else"], tone: "kv", fs: 13, sig: "plp" + c.vendor });
+    // NVIDIA: the worksheet already lists what is liquid- and air-cooled.
+    if (amd) p.pill({ key: "plant-p", at: [R[0] + rk.sw + 20, R[1] + 23, rk.top * 0.35], dx: 130, dy: 40, anchor: "start", text: ["Manifold → compute", "and switch trays"], tone: "kv", fs: 13, sig: "plp" + c.vendor });
   }
 
   /* -------------------------------------------------------------------- step 3 · pod / SU */
@@ -225,8 +226,8 @@
     for (let i = 0; i < 8; i += 1) {
       p.sprite({ key: "pod" + i, kind: "rack", x: 80 + i * 80, y: y0, w: amd ? 80 : 40, d: 80, h: 120, state: "busy", link: 4, sig: "pod" + c.vendor + i });
     }
-    p.sprite({ key: "pod-op", kind: "engineer", x: 760, y: 320, sig: "podop" });
-    p.pill({ key: "pod-p", at: [400, y0 + 80, 0], dx: 0, dy: 70, text: amd ? ["8 Helios racks (illustrative)", "click a rack to open it"] : ["1 SU = 8 racks = 576 GPUs", "click a rack to open it"], tone: "active", fs: 13, sig: "podp" + c.vendor });
+    p.sprite({ key: "pod-op", kind: "engineer", x: 760, y: 280, sig: "podop" });
+    p.pill({ key: "pod-p", at: [80, y0 + 80, 0], dx: -40, dy: 40, anchor: "end", text: amd ? ["8 Helios racks (illustrative)", "click a rack to open it"] : ["1 SU = 8 racks = 576 GPUs", "click a rack to open it"], tone: "active", fs: 13, sig: "podp" + c.vendor });
   }
 
   /* --------------------------------------------------------------------- step 4 · one rack */
@@ -271,8 +272,8 @@
     p.sprite({ key: "su-gpu", kind: "chip", ...g, h: 24, tone: "active", state: "busy", top: V[c.vendor].gpu, fs: 12, link: 8, sig: "sugpu" + c.vendor });
     [0, Math.floor(chips.length / 2), chips.length - 1].forEach((i) => p.flow({ path: [gTop, chips[i]], tone: "active", count: 2, period: 1400 }));
     p.gauge({ key: "g-up", at: [g.x + 80, g.y + 80, 0], dx: 40, dy: 50, anchor: "start", label: "Scale-up / GPU", value: amd ? 3.6 : 1.8, max: 3.6, text: amd ? "3.6 TB/s" : "1.8 TB/s", tone: "pass", sig: "gup" + c.vendor });
-    p.pill({ key: "su-p", at: [bx + bw, by, 22], dx: 30, dy: N ? -60 : -130, anchor: "start", text: amd ? ["4 scale-up cartridges", "all-to-all, multi-plane"] : ["18 switch chips", "1 link from every GPU"], tone: "pass", fs: 13, sig: "sup" + c.vendor });
-    p.pill({ key: "su-r", at: [8, 110, rk.mid("s")], dx: -80, dy: 30, anchor: "end", text: amd ? ["Switch trays", "in the rack"] : ["9 switch trays", "in the rack"], tone: "dark", fs: 13, sig: "sur" + c.vendor });
+    p.pill({ key: "su-p", at: [bx + bw, by + 40, 22], dx: N ? 30 : 60, dy: N ? -60 : 10, anchor: "start", text: amd ? ["4 scale-up cartridges", "all-to-all, multi-plane"] : ["18 switch chips", "1 link from every GPU"], tone: "pass", fs: 13, sig: "sup" + c.vendor });
+    p.pill({ key: "su-r", at: [8, 110, rk.mid("s")], dx: p.narrow ? -80 : 200, dy: p.narrow ? 30 : -20, anchor: p.narrow ? "end" : "start", text: amd ? ["Switch trays", "in the rack"] : ["9 switch trays", "in the rack"], tone: "dark", fs: 13, sig: "sur" + c.vendor });
   }
 
   /* ------------------------------------------------------------ step 6 · scale-out network */
@@ -282,7 +283,6 @@
     const lx = (k) => (amd ? 220 + k * 240 : 160 + k * 120);
     p.sprite({ key: "osp", kind: "switch", x: 120, y: -200, w: 480, d: 80, h: 36, tone: "pass", state: "busy", top: amd ? "Ethernet spine" : "InfiniBand spine", fs: 12, link: 1, sig: "osp" + c.vendor });
     for (let k = 0; k < leaves; k += 1) p.wire({ key: "ls" + k, path: [[lx(k), 0, 24], [lx(k), -120, 18]], state: "soft", sig: "ls" + k });
-    for (let k = 0; k < leaves; k += 1) p.sprite({ key: "lf" + k, kind: "switch", x: lx(k) - 40, y: 0, w: 80, d: 40, h: 24, tone: "pass", state: "busy", top: amd ? "Leaf" : "Rail " + k, fs: 11, sig: "lf" + k + c.vendor });
     const trays = [["trA", 0, "Rack A tray"], ["trB", 400, "Rack B tray"]];
     const nicX = (ox, k) => ox + 34 + k * 58;
     for (const [key, ox] of trays) {
@@ -291,18 +291,20 @@
         p.wire({ key: "rw" + key + k, path: [[nicX(ox, k), 225, 22], [nicX(ox, k), 120, 16], [lx(leaf), 120, 16], [lx(leaf), 40, 12]], state: k === 0 ? "flow" : "soft", sig: "rw" + k + c.vendor });
       }
     }
+    // Leaves after the rail wires, so a wire end never runs over a leaf's name.
+    for (let k = 0; k < leaves; k += 1) p.sprite({ key: "lf" + k, kind: "switch", x: lx(k) - 40, y: 0, w: 80, d: 40, h: 24, tone: "pass", state: "busy", top: amd ? "Leaf" : "Rail " + k, fs: 11, sig: "lf" + k + c.vendor });
     for (const [key, ox, name] of trays) {
       p.block({ key, x: ox, y: 200, w: 240, d: 120, h: 10, tone: "base", link: 7, sig: key + c.vendor + name });
       if (amd) p.block({ key: key + "-nic", x: ox + 10, y: 210, z: 10, w: 222, d: 30, h: 12, tone: "pass", top: "Vulcano NICs", fs: 12, sig: key + "nicA" });
-      else for (let k = 0; k < 4; k += 1) p.block({ key: key + "-nic" + k, x: ox + 10 + k * 58, y: 210, z: 10, w: 48, d: 30, h: 12, tone: "pass", top: p.compact ? undefined : "CX7", fs: 11, sig: key + "nic" + k });
+      else for (let k = 0; k < 4; k += 1) p.block({ key: key + "-nic" + k, x: ox + 10 + k * 58, y: 210, z: 10, w: 48, d: 30, h: 12, tone: "pass", sig: key + "nic" + k });
       for (let k = 0; k < 4; k += 1) p.sprite({ key: key + "-g" + k, kind: "chip", x: ox + 10 + k * 58, y: 252, z: 10, w: 48, d: 56, h: 16, tone: "active", state: "busy", link: 7, sig: key + "g" + k });
     }
     const leaf0 = lx(0);
     p.flow({ path: [[nicX(0, 0), 280, 28], [nicX(0, 0), 225, 22], [nicX(0, 0), 120, 16], [leaf0, 120, 16], [leaf0, 40, 12], [leaf0, 120, 16], [nicX(400, 0), 120, 16], [nicX(400, 0), 225, 22], [nicX(400, 0), 280, 28]], tone: "pass", count: 4, period: 3400 });
-    p.gauge({ key: "g-out", at: [40, 320, 10], dx: -20, dy: 150, anchor: "end", label: "Scale-out / GPU", value: amd ? 2.4 : 0.4, max: 2.4, text: amd ? "2.4 Tb/s" : "400 Gb/s", tone: "stop", sig: "gout" + c.vendor });
-    p.pill({ key: "so-p", at: [leaf0 - 40, 20, 24], dx: -60, dy: -60, anchor: "end", text: amd ? ["Ethernet, UEC-ready RDMA", "43 TB/s out of each rack"] : ["GPU k → NIC k → rail k", "1 hop inside the SU"], tone: "pass", fs: 13, sig: "sop" + c.vendor });
-    p.caption({ key: "cap-a", at: [230, 340, 0], text: "Rack A tray", tone: "active", fs: 13, anchor: "end", sig: "capa" });
-    p.caption({ key: "cap-b", at: [630, 340, 0], text: "Rack B tray", tone: "active", fs: 13, anchor: "end", sig: "capb" });
+    p.gauge({ key: "g-out", at: [0, 320, 10], dx: -40, dy: p.narrow ? 50 : 220, anchor: "end", label: "Scale-out / GPU", value: amd ? 2.4 : 0.4, max: 2.4, text: amd ? "2.4 Tb/s" : "400 Gb/s", tone: "stop", sig: "gout" + c.vendor });
+    p.pill({ key: "so-p", at: [leaf0 - 40, 20, 24], dx: -110, dy: -60, anchor: "end", text: amd ? ["Ethernet, UEC-ready RDMA", "43 TB/s out of each rack"] : ["GPU k → NIC k → rail k", "1 hop inside the SU"], tone: "pass", fs: 13, sig: "sop" + c.vendor });
+    p.caption({ key: "cap-a", at: [230, 420, 0], text: amd ? "Rack A tray" : "Rack A tray · 4 CX7", tone: "active", fs: 13, anchor: "end", sig: "capa" });
+    p.caption({ key: "cap-b", at: [630, 340, 0], text: amd ? "Rack B tray" : "Rack B tray · 4 CX7", tone: "active", fs: 13, anchor: "end", sig: "capb" });
   }
 
   /* ------------------------------------------------------------------ step 7 · compute tray */
@@ -325,9 +327,9 @@
     // Coolant: cold plates on GPUs and CPUs, fed through quick-disconnects at the tray's back edge.
     p.wire({ key: "tcool", path: loop, state: "kv", width: "wide", sig: "tcool" + c.vendor });
     p.flow({ path: loop, tone: "kv", count: 5, period: 3600 });
-    p.gauge({ key: "g-tray", at: [200, 360, 12], dx: -30, dy: 70, anchor: "end", label: "HBM / tray", value: amd ? 1728 : 744, max: 1728, text: amd ? "1,728 GB" : "744 GB", tone: "kv", sig: "gtray" + c.vendor });
+    p.gauge({ key: "g-tray", at: [200, 360, 12], dx: -60, dy: 110, anchor: "end", label: "HBM / tray", value: amd ? 1728 : 744, max: 1728, text: amd ? "1,728 GB" : "744 GB", tone: "kv", sig: "gtray" + c.vendor });
     p.pill({ key: "tr-p", at: amd ? [80, 170, 36] : [80, 168, 36], dx: -100, dy: -80, anchor: "end", text: amd ? ["Infinity Fabric", "CPU ↔ GPU"] : ["NVLink-C2C", "900 GB/s"], tone: amd ? "dark" : "active", fs: 13, sig: "trp" + c.vendor });
-    p.pill({ key: "tr-q", at: amd ? [490, 328, 26] : [490, 300, 28], dx: 70, dy: 40, anchor: "start", text: amd ? ["Vulcano 800 Gb/s", "to the scale-out network"] : ["4 × ConnectX-7", "IB NDR 400 Gb/s"], tone: "pass", fs: 13, sig: "trq" + c.vendor });
+    p.pill({ key: "tr-q", at: amd ? [490, 328, 26] : [490, 300, 28], dx: amd ? 70 : 110, dy: amd ? 40 : 70, anchor: "start", text: amd ? ["Vulcano 800 Gb/s", "to the scale-out network"] : ["4 × ConnectX-7", "IB NDR 400 Gb/s"], tone: "pass", fs: 13, sig: "trq" + c.vendor });
   }
 
   /* ---------------------------------------------------------------- step 8 · GPU package */
@@ -340,7 +342,7 @@
       for (let i = 0; i < 8; i += 1) p.sprite({ key: "hbm" + i, kind: "hbm", x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 24, tone: "kv", top: "HBM", fs: 11, sig: "bhbm" + i });
       p.flow({ path: [[57, 71, 38], [150, 100, 34]], tone: "kv", count: 2, period: 1200 });
       p.flow({ path: [[343, 257, 38], [250, 220, 34]], tone: "kv", count: 2, period: 1300 });
-      p.pill({ key: "pk-p", at: [200, 270, 26], dx: -110, dy: 80, anchor: "end", text: ["NV-HBI 10 TB/s", "two dies, one GPU"], tone: "pass", fs: 13, sig: "pkpN" });
+      p.pill({ key: "pk-p", at: [200, 270, 26], dx: -150, dy: 110, anchor: "end", text: ["NV-HBI 10 TB/s", "two dies, one GPU"], tone: "pass", fs: 13, sig: "pkpN" });
     } else {
       p.block({ key: "sub", x: 0, y: 0, w: 480, d: 320, h: 14, tone: "base", sig: "subA" });
       p.block({ key: "die0", x: 110, y: 50, z: 14, w: 260, d: 220, h: 20, tone: "ink", icon: "lane", top: "Compute chiplets", fs: 12, link: 9, sig: "adie" });
@@ -349,7 +351,7 @@
       p.flow({ path: [[429, 279, 40], [300, 220, 34]], tone: "kv", count: 2, period: 1300 });
       p.pill({ key: "pk-p", at: [110, 270, 34], dx: -80, dy: 70, anchor: "end", text: ["12 HBM4 stacks", "432 GB · 23.3 TB/s"], tone: "kv", fs: 13, sig: "pkpA" });
     }
-    p.gauge({ key: "g-bw", at: [amd ? 480 : 400, 320, 14], dx: 40, dy: 50, anchor: "start", label: "HBM bandwidth", value: amd ? 23.3 : 8, max: 23.3, text: amd ? "23.3 TB/s" : "8 TB/s", tone: "kv", sig: "gbw" + c.vendor });
+    p.gauge({ key: "g-bw", at: [amd ? 480 : 400, 320, 14], dx: 60, dy: 80, anchor: "start", label: "HBM bandwidth", value: amd ? 23.3 : 8, max: 23.3, text: amd ? "23.3 TB/s" : "8 TB/s", tone: "kv", sig: "gbw" + c.vendor });
   }
 
   /* ------------------------------------------------------------------ step 9 · SM / CU lane */
@@ -358,7 +360,12 @@
     p.block({ key: "sm", x: 0, y: 0, w: 400, d: 480, h: 12, tone: "base", sig: "sm" + c.vendor });
     const q = [[10, 10], [210, 10], [10, 210], [210, 210]];
     // Phones name the parts of the first partition only; the other three repeat it.
-    const named = (i) => !p.compact || i === 0;
+    const named = (i) => i === 0;
+    // Warp queue paths first: the partition blocks are drawn over them, so no wire crosses a name.
+    q.forEach(([x, y], i) => {
+      const path = [[460, 20 + i * 80, 14], [x + 45, y + 32, 32], [x + 132, y + 116, 44]];
+      p.wire({ key: "wf" + i, path, state: i === 0 ? "flow" : "soft", sig: "wf" + i + c.vendor });
+    });
     q.forEach(([x, y], i) => {
       p.block({ key: "part" + i, x, y, z: 12, w: 180, d: 180, h: 6, tone: "base", sig: "part" + i + c.vendor });
       p.block({ key: "sch" + i, x: x + 10, y: y + 10, z: 18, w: 70, d: 44, h: 14, tone: "work", top: named(i) ? (amd ? "SIMD" : "Sched") : undefined, fs: 11, sig: "sch" + i + c.vendor });
@@ -371,12 +378,11 @@
     }
     q.forEach(([x, y], i) => {
       const path = [[460, 20 + i * 80, 14], [x + 45, y + 32, 32], [x + 132, y + 116, 44]];
-      p.wire({ key: "wf" + i, path, state: i === 0 ? "flow" : "soft", sig: "wf" + i + c.vendor });
       p.flow({ path, tone: "work", count: 2, period: 1600 + i * 300 });
     });
-    p.pill({ key: "ln-p", at: [480, 20, 14], dx: 60, dy: -50, anchor: "start", text: amd ? ["Wavefronts of 64", "wait for a SIMD"] : ["Warps of 32 threads", "up to 64 resident"], tone: "work", fs: 13, sig: "lnp" + c.vendor });
-    p.pill({ key: "ln-q", at: [342, 326, 44], dx: 150, dy: 110, anchor: "start", text: amd ? ["4 Matrix cores per CU", "(1,024 ÷ 256 CUs)"] : ["4 Tensor Cores per SM", "(Hopper layout)"], tone: "active", fs: 13, sig: "lnq" + c.vendor });
-    p.pill({ key: "ln-n", at: [0, 240, 12], dx: -60, dy: -40, anchor: "end", text: [amd ? "CDNA 4 compute unit" : "Blackwell SM", amd ? "4 SIMDs" : "4 partitions"], tone: "dark", fs: 13, sig: "lnn" + c.vendor });
+    p.pill({ key: "ln-p", at: [480, 20, 14], dx: 60, dy: -150, anchor: "start", text: amd ? ["Wavefronts of 64", "wait for a SIMD"] : ["Warps of 32 threads", "up to 64 resident"], tone: "work", fs: 13, sig: "lnp" + c.vendor });
+    p.pill({ key: "ln-q", at: [342, 326, 44], dx: 220, dy: 150, anchor: "start", text: amd ? ["4 Matrix cores per CU", "(1,024 ÷ 256 CUs)"] : ["4 Tensor Cores per SM", "(Hopper layout)"], tone: "active", fs: 13, sig: "lnq" + c.vendor });
+    p.pill({ key: "ln-n", at: [0, 360, 12], dx: -160, dy: 20, anchor: "end", text: [amd ? "CDNA 4 compute unit" : "Blackwell SM", amd ? "4 SIMDs" : "4 partitions"], tone: "dark", fs: 13, sig: "lnn" + c.vendor });
     p.gauge({ key: "g-ln", at: [400, 480, 12], dx: -20, dy: 60, anchor: "end", label: amd ? "Wave width" : "Warp width", value: amd ? 64 : 32, max: 64, text: amd ? "64 threads" : "32 threads", tone: "work", sig: "gln" + c.vendor });
   }
 
@@ -457,13 +463,13 @@
     if (recap) {
       ROLE[c.vendor].forEach((text, k) => {
         const s = k % 2 === 0 ? 1 : -1;
-        p.pill({ key: "rc" + k, at: mid(k), ...out(k, s, 120), text, tone: LEVELS[k].tone === "work" ? "dark" : LEVELS[k].tone, fs: 12.5, sig: "rc" + k + c.vendor });
+        p.pill({ key: "rc" + k, at: mid(k), ...(N ? out(k, s, 120) : k === 5 ? { dx: 130, dy: 40, anchor: "start" } : s < 0 ? out(k, s, 120) : { dx: 130, dy: 50, anchor: "start" }), text, tone: LEVELS[k].tone === "work" ? "dark" : LEVELS[k].tone, fs: 12.5, sig: "rc" + k + c.vendor });
       });
     } else {
-      p.pill({ key: "rt-a", at: mid(5), ...out(5, 1), text: ["1 · " + (nv ? "SM: GEMM on Tensor Cores" : "CU: GEMM on Matrix cores"), "weights stream from HBM"], tone: "active", fs: 12.5, sig: "rta" + c.vendor });
-      p.pill({ key: "rt-b", at: mid(2), ...out(2, 1), text: ["2 · Rack: TP all-reduce", "on " + (nv ? "NVLink" : "UALoE")], tone: "active", fs: 12.5, sig: "rtb" + c.vendor });
-      p.pill({ key: "rt-c", at: mid(1), ...(N ? out(1, 1, 150) : { dx: 130, dy: 40, anchor: "start" }), text: ["3 · Pod: DP all-reduce", "over " + (nv ? "InfiniBand" : "Ethernet")], tone: "pass", fs: 12.5, sig: "rtc" + c.vendor });
-      p.pill({ key: "rt-d", at: mid(0), ...(N ? out(0, 1, 110) : { dx: -40, dy: -90, anchor: "end" }), text: ["4 · new weights", "flow back down"], tone: "kv", fs: 12.5, sig: "rtd" + c.vendor });
+      p.pill({ key: "rt-a", at: mid(5), ...out(5, 1), text: ["↑ " + (nv ? "SM: GEMM on Tensor Cores" : "CU: GEMM on Matrix cores"), "weights stream from HBM"], tone: "active", fs: 12.5, sig: "rta" + c.vendor });
+      p.pill({ key: "rt-b", at: mid(2), ...(N ? out(2, 1) : { dx: 120, dy: 100, anchor: "start" }), text: ["↑ Rack: TP all-reduce", "on " + (nv ? "NVLink" : "UALoE")], tone: "active", fs: 12.5, sig: "rtb" + c.vendor });
+      p.pill({ key: "rt-c", at: mid(1), ...(N ? out(1, 1, 150) : { dx: 200, dy: 60, anchor: "start" }), text: ["↑ Pod: DP all-reduce", "over " + (nv ? "InfiniBand" : "Ethernet")], tone: "pass", fs: 12.5, sig: "rtc" + c.vendor });
+      p.pill({ key: "rt-d", at: mid(0), ...(N ? out(0, 1, 110) : { dx: 110, dy: -60, anchor: "start" }), text: ["↓ New weights", "flow back down"], tone: "kv", fs: 12.5, sig: "rtd" + c.vendor });
       const hbm = nv ? 8 : 23.3;
       p.gauge({ key: "g-l1", at: mid(4), ...out(4, -1), label: "GPU · HBM", value: 100, max: 100, text: hbm + " TB/s", tone: "kv", sig: "gl1" + c.vendor });
       p.gauge({ key: "g-l2", at: mid(2), ...out(2, -1), label: nv ? "Rack · NVLink" : "Rack · UALoE", value: nv ? 1.8 : 3.6, max: hbm, text: nv ? "1.8 TB/s" : "3.6 TB/s", tone: "pass", sig: "gl2" + c.vendor });
@@ -473,16 +479,16 @@
 
   /* --------------------------------------------------------------------------- lesson */
   const STEP_BOX = [
-    "-500 -70 1290 800", "-300 -160 1140 740", "-500 -170 1160 680", "-440 -270 1040 680",
-    "-430 -390 1290 870", "-340 -130 1100 720", "-380 -150 1060 660", "-420 -140 1060 620",
-    "-470 -120 1120 720", "-1010 -80 1340 780", "-1010 -80 1340 780",
+    "-500 -70 1690 800", "-300 -160 1500 740", "-760 -170 1420 680", "-740 -270 1340 680",
+    "-430 -390 1690 870", "-340 -130 1400 720", "-380 -150 1360 660", "-420 -140 1300 620",
+    "-770 -120 1420 720", "-1010 -80 1600 780", "-1010 -80 1600 780",
   ];
   const STEP_BOX_NARROW = [
     "-290 -95 1265 785", "-265 -95 935 735", "-185 -120 855 675", "-120 -215 355 555",
     "-255 -355 480 765", "-415 -125 1195 630", "-325 -50 815 505", "-290 -32 745 505",
     "-430 -25 930 575", "-325 -88 635 540", "-325 -88 635 540",
   ];
-  const CARD = ["tr", "tr", "tl", "tl", "tr", "br", "tr", "tr", "tr", "br", "br"];
+  const CARD = ["tr", "tr", "tl", "tl", "tr", "br", "tr", "tr", "tl", "br", "br"];
   // Phones list the worksheet under the diagram; its numbered marker sits near an empty corner.
   const CARD_AT = [
     (c, p) => (p.narrow ? [840, 40, 0] : [880, 40, 0]), () => [760, 40, 0], () => [40, -120, 40],
@@ -522,7 +528,7 @@
       },
       {
         name: "Pod",
-        tag: "Level 2 · Scalable unit",
+        tag: "Level 2 · Pod (SU)",
         title: (c) => (isNv(c) ? "One row of 8 racks is NVIDIA's building block: 576 GPUs" : "A row of Helios racks shares one Ethernet scale-out fabric"),
         copy: (c) => isNv(c)
           ? "An SU is like a city block that is built and wired as one piece: 8 NVL72 racks in a row, 576 GPUs, 1.2 MW of thermal design power. Its InfiniBand compute fabric is rail-optimized: GPU k of every tray plugs into rail k, so same-rail traffic is one switch hop away inside the SU and everything else crosses the spine. A scheduler that keeps your job inside one SU gives faster, steadier all-reduce times; click a rack to open it."
@@ -629,7 +635,7 @@
         ["GPUs in view", r[1], "pass"],
         ["Memory in view", r[2], "log"],
         ["Key link", r[3], "pass"],
-        ["Power/cooling", r[4]],
+        ["Power/cool", r[4]],
         ["Zoom", c.step <= 8 ? "Click a drawn object to zoom in" : "Click a level to jump to it"],
       ];
     },
@@ -653,7 +659,7 @@
   Object.assign(window.SystemsAnatomyMeta, {
     datacenter: {
       minutes: 14, level: "Intermediate",
-      metrics: ["Level", "GPUs in view", "Memory in view", "Key link", "Power/cooling"],
+      metrics: ["Level", "GPUs in view", "Memory in view", "Key link", "Power/cool"],
       learn: [
         ["How a data hall is laid out: rows, power, cooling, network", 0],
         ["Why liquid cooling makes 72-GPU racks possible", 1],

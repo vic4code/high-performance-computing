@@ -61,11 +61,13 @@ const sceneHash = (page, lesson) => page.$eval(`#${lesson} svg`, (svg) => {
 // What the diagram says: text drawn in the SVG plus the numbered-marker list under it
 // (a callout that would cover a label is drawn as a marker, with its text in that list).
 const diagramText = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) =>
-  [...cell.querySelectorAll("svg")].map((s) => s.textContent).join(" ") + " | " + [...cell.querySelectorAll(".sa-callouts li span")].map((li) => li.textContent).join(" | "));
+  [...cell.querySelectorAll("svg")].map((s) => s.textContent).join(" ") + " | " + [...cell.querySelectorAll(".sa-callouts li strong, .sa-callouts li span")].map((li) => li.textContent).join(" | "));
 // Text of one keyed callout, whether drawn as a box or as a numbered marker.
 const calloutText = (page, id, key) => page.$eval(`#${id} .visual-cell`, (cell, key) => {
   const g = cell.querySelector(`svg [data-key="${key}"]`);
   if (!g) return "";
+  // A worksheet card with no free corner is an unnumbered note in that list.
+  if (g.classList.contains("sa-note-anchor")) return cell.querySelector(`.sa-callouts li.sa-note[data-key="${key}"]`)?.textContent ?? "";
   if (!g.classList.contains("sa-marker")) return g.textContent;
   const n = Number(g.querySelector("text").textContent);
   return cell.querySelectorAll(".sa-callouts li span")[n - 1]?.textContent ?? "";
@@ -603,7 +605,7 @@ await check("Gate 8 prefill/decode: one position per step, TTFT and time between
     await page.locator("#prefill-decode .steps button").nth(n - 1).click();
     const gapRow = (await readout(page, "prefill-decode"))["Time between tokens"];
     const gapBar = await page.$$eval('#prefill-decode svg [data-key^="tl-tbt"]', (x) => x.length);
-    assert(expectGap ? gapRow.startsWith("30 ms") && gapBar > 0 : gapRow === "—" && gapBar === 0, `step ${n}: readout ${gapRow}, bars ${gapBar}`);
+    assert(expectGap ? gapRow.startsWith("30 ms") && gapBar > 0 : gapRow.startsWith("known after") && gapBar === 0, `step ${n}: readout ${gapRow}, bars ${gapBar}`);
   }
   assert(out.join("|") === "none yet|none yet|fast|fast for|fast for math", "tokens " + out);
   const r = await readout(page, "prefill-decode");
@@ -701,7 +703,9 @@ const sweepSteps = (page, id, all) => page.evaluate(async ([id, sel, all, fn]) =
   for (const i of all ? buttons.keys() : [current]) {
     if (all) { buttons[i].click(); await frames(); }
     await frames();
-    // Measure the settled drawing: a block that is still sliding in (sa-enter lifts and scales it) is not where it will rest.
+    // Measure the settled drawing: a block that is still sliding in (sa-enter lifts and scales it) is not where it will rest,
+    // and a view box that is still gliding to the step's frame is not the frame the reader ends on.
+    for (const svg of document.querySelectorAll("svg.sa-svg")) svg.dispatchEvent(new Event("sa-finish"));
     for (const anim of document.getAnimations()) if (anim.animationName === "sa-enter" || anim.id === "sa-move") anim.finish();
     const m = measure(id);
     out.push({ step: i + 1, min: m.min, text: m.minText, markers: m.overlaps.filter((o) => o.startsWith("markers ") || o.includes(" runs into ")), spills: m.spills });
@@ -851,7 +855,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
 const markerBalance = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => {
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
   const markers = [...cell.querySelectorAll("svg .sa-marker")].filter((m) => !m.closest(".sa-motion")).filter(shown).length; // skip fading copies of the last step
-  const items = [...cell.querySelectorAll(".sa-callouts li")].filter(shown).length;
+  const items = [...cell.querySelectorAll(".sa-callouts li:not(.sa-note)")].filter(shown).length;
   return [markers, items];
 });
 

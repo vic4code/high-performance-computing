@@ -66,13 +66,13 @@
     },
   };
   const stackFocus = [["fw"], ["kern"], ["math"], ["rt"], ["dev"]];
-  const stackTokenZ = [455, 360, 265, 170, 74];
+  const stackTokenZ = [455, 360, 265, 170, 80];
 
   L["ai-software-stack"] = {
     id: "ai-software-stack",
     title: "AI software stack: CUDA vs ROCm",
     goal: "Map every software layer from PyTorch to GPU silicon and compare NVIDIA CUDA with AMD ROCm.",
-    viewBox: "-360 -510 850 820",
+    viewBox: "-680 -510 1460 820",
     compactViewBox: "-210 -500 570 810",
     legend: [["Active layer", "#a84028"], ["Math / kernel path", "#356283"], ["Collective / link", "#2e7556"]],
     toggles: [{ id: "vendor", label: "Ecosystem", options: [["nvidia", "NVIDIA · CUDA"], ["amd", "AMD · ROCm"]] }],
@@ -114,35 +114,37 @@
       const v = stackVendor[c.vendor];
       const lit = stackFocus[c.step];
       // Ground device base: 360x200 at (0,0,0) -> clean multiple of 40.
-      p.block({ key: "dev", x: 0, y: 0, z: 0, w: 360, d: 200, h: 40, tone: lit.includes("dev") ? "active" : "base", label: [v.dev], fs: 13.5, sig: v.dev + lit.includes("dev") });
-      p.sprite({ key: "core", kind: "chip", x: 24, y: 80, z: 40, w: 120, d: 88, h: 28, tone: c.step === 4 ? "ink" : "base", state: c.step === 4 ? "busy" : undefined, top: v.core + " Cores", fs: 11.5, sig: v.core + (c.step === 4) });
-      p.sprite({ key: "hbm", kind: "hbm", x: 164, y: 80, z: 40, w: 72, d: 88, h: 28, tone: c.step === 4 || c.step === 1 ? "kv" : "base", state: c.step === 4 ? "busy" : undefined, top: "HBM", fs: 11.5, sig: "h" + (c.step === 4 || c.step === 1) });
-      p.sprite({ key: "link", kind: "switch", x: 256, y: 80, z: 40, w: 80, d: 88, h: 28, tone: c.step === 4 || c.step === 2 ? "pass" : "base", top: v.link, fs: 11, sig: v.link + (c.step === 4 || c.step === 2) });
+      p.block({ key: "dev", x: 0, y: 0, z: 0, w: 360, d: 200, h: 46, tone: lit.includes("dev") ? "active" : "base", label: [v.dev.split(" · ")[0]], fs: 13.5, sig: v.dev + lit.includes("dev") });
+      p.sprite({ key: "core", kind: "chip", x: 8, y: 80, z: 46, w: 178, d: 88, h: 28, tone: c.step === 4 ? "ink" : "base", state: c.step === 4 ? "busy" : undefined, top: v.core + " Cores", fs: 11.5, sig: v.core + (c.step === 4) });
+      p.sprite({ key: "hbm", kind: "hbm", x: 194, y: 80, z: 46, w: 64, d: 88, h: 28, tone: c.step === 4 || c.step === 1 ? "kv" : "base", state: c.step === 4 ? "busy" : undefined, top: "HBM", fs: 11.5, sig: "h" + (c.step === 4 || c.step === 1) });
+      p.sprite({ key: "link", kind: "switch", x: 266, y: 80, z: 46, w: 90, d: 88, h: 28, tone: c.step === 4 || c.step === 2 ? "pass" : "base", top: v.link, fs: 11, sig: v.link + (c.step === 4 || c.step === 2) });
 
       if (c.step === 4) {
-        p.wire({ key: "w-hbm", path: [[164, 124, 56], [144, 124, 56]], state: "kv", width: "wide" });
-        p.wire({ key: "w-link", path: [[256, 124, 56], [236, 124, 56]], state: "flow", width: "wide" });
+        p.wire({ key: "w-hbm", path: [[194, 124, 62], [186, 124, 62]], state: "kv", width: "wide" });
+        p.wire({ key: "w-link", path: [[266, 124, 62], [258, 124, 62]], state: "flow", width: "wide" });
       }
 
       const shelves = [
         { id: "rt", z: 120, label: ["Runtime & driver", v.rt] },
-        { id: "math", z: 215, label: ["Math & collective libs", v.math] },
-        { id: "kern", z: 310, label: ["Kernel templates & GenAI ops", v.kern] },
+        { id: "math", z: 215, label: ["Math & comm libs", v.math] },
+        { id: "kern", z: 310, label: ["Kernels & GenAI ops", v.kern] },
         { id: "fw", z: 405, label: ["Frameworks & suites", v.fw] },
       ];
       for (const s of shelves) {
         const isLit = lit.includes(s.id);
         const tone = isLit ? "active" : s.id === "math" && c.step === 4 ? "kv" : "base";
-        p.block({ key: s.id, x: 0, y: 0, z: s.z, w: 360, d: 52, h: 46, tone, label: s.label, fs: 12.2, sig: v.name + s.id + tone });
+        p.block({ key: s.id, x: 0, y: 0, z: s.z, w: 360, d: 52, h: 46, tone, label: s.label.slice(0, 1), fs: 12.2, sig: v.name + s.id + tone });
       }
 
       // Vertical dispatch guide along the front-left channel.
       const tz = stackTokenZ[c.step];
       const pz = stackTokenZ[Math.max(0, c.step - 1)];
       const tone = c.step === 4 ? "pass" : c.step === 2 ? "kv" : "active";
-      p.block({ key: "op", x: 24, y: 12, z: tz, w: 24, d: 24, h: 24, tone, sig: "op" + c.step + c.vendor });
+      // Mid-stack the token rides beside the shelves so its label leader stays clear of shelf text.
+      const ox = (s) => (s >= 1 && s <= 3 ? -76 : 24);
+      p.block({ key: "op", x: ox(c.step), y: 12, z: tz, w: 24, d: 24, h: 24, tone, sig: "op" + c.step + c.vendor });
       if (c.step > 0) {
-        p.travel({ path: [[36, 24, pz + 12], [36, 196, pz + 12], [36, 196, tz + 12], [36, 24, tz + 12]], tone, duration: 1100, keep: false });
+        p.travel({ path: [[ox(c.step - 1) + 12, 24, pz + 12], [ox(c.step - 1) + 12, 196, pz + 12], [ox(c.step) + 12, 196, tz + 12], [ox(c.step) + 12, 24, tz + 12]], tone, duration: 1100, keep: false });
       }
 
       const sideNotes = [
@@ -152,8 +154,8 @@
         c.vendor === "nvidia" ? ["Async CUDA stream", "non-blocking submit"] : ["Async HIP stream", "upstream amdgpu"],
         [v.core + " Cores + " + v.link, "executes on die"],
       ];
-      p.pill({ key: "side", at: [360, 26, tz - 10], dx: 36, dy: -18, anchor: "start", text: sideNotes[c.step], tone: c.step === 4 ? "pass" : c.step === 2 ? "kv" : "active", fs: 12.5, sig: c.vendor + c.step });
-      p.pill({ key: "op-l", at: [24, 24, tz + 14], dx: -120, dy: -8, anchor: "end", text: ["Attention + GEMM", "step " + (c.step + 1) + " of 5"], tone: "dark", fs: 12, sig: "l" + c.step });
+      p.pill({ key: "side", at: [360, 26, tz - 10], dx: 60, dy: -18, anchor: "start", text: sideNotes[c.step], tone: c.step === 4 ? "pass" : c.step === 2 ? "kv" : "active", fs: 12.5, sig: c.vendor + c.step });
+      p.pill({ key: "op-l", at: [ox(c.step), 24, tz + 14], dx: -150, dy: -8, anchor: "end", text: ["Attention + GEMM", "step " + (c.step + 1) + " of 5"], tone: "dark", fs: 12, sig: "l" + c.step });
     },
     readouts(c) {
       const v = stackVendor[c.vendor];
@@ -204,7 +206,7 @@
     id: "model-parallelism",
     title: "Model & data parallelism: DP, TP, PP, CP, EP",
     goal: "See exactly what each parallelism dimension slices—batches, weight matrices, layers, sequence tokens, or MoE experts—and which interconnect it needs.",
-    viewBox: "-240 -290 790 680",
+    viewBox: "-440 -260 1160 600",
     compactViewBox: "-190 -290 690 780",
     legend: [["Active compute / shard", "#a84028"], ["Cross-GPU collective", "#356283"], ["Synced / sharded state", "#2e7556"]],
     toggles: [
@@ -257,7 +259,7 @@
       const v = mpVendor[c.vendor];
       const nodes = [{ key: "node0", x: 0, title: "Node 0" }, { key: "node1", x: 280, title: "Node 1" }];
       const labels = [
-        c.dpMode === "ddp" ? ["B0·Full", "B1·Full", "B2·Full", "B3·Full"] : ["B0·1/4", "B1·1/4", "B2·1/4", "B3·1/4"],
+        c.dpMode === "ddp" ? ["B0", "B1", "B2", "B3"] : ["B0 ¼", "B1 ¼", "B2 ¼", "B3 ¼"],
         ["W col0", "W col1", "W col0", "W col1"],
         ["L1–40", "L1–40", "L41–80", "L41–80"],
         ["Tok 1", "Tok 2", "Tok 3", "Tok 4"],
@@ -274,44 +276,44 @@
             : c.step === 2 ? (ni === 0 ? "active" : "kv")
             : c.step === 3 ? "kv"
             : (idx % 2 === 0 ? "active" : "pass");
-          p.sprite({ key: "g" + idx, kind: "gpu-card", x: gx, y: 36, z: 18, w: 68, d: 84, h: 42, tone, state: tone === "active" ? "busy" : undefined, top: labels[idx], fs: 11, sig: tone + labels[idx] });
+          p.sprite({ key: "g" + idx, kind: "gpu-card", x: gx, y: 36, z: 18, w: 76, d: 84, h: 42, tone, state: tone === "active" ? "busy" : undefined, top: labels[idx], fs: 11, sig: tone + labels[idx] });
         });
-        const tpWire = [[n.x + 88, 78, 36], [n.x + 112, 78, 36]];
+        const tpWire = [[n.x + 96, 78, 36], [n.x + 112, 78, 36]];
         p.wire({ key: "intra" + ni, path: tpWire, state: c.step === 1 ? "flow" : c.step === 0 || c.step === 3 ? "kv" : "idle", width: "wide", sig: "i" + c.step });
       });
 
       p.wire({ key: "inter", path: [[200, 80, 12], [280, 80, 12]], state: c.step === 2 || c.step === 3 || c.step === 4 ? "kv" : c.step === 0 ? "done" : "idle", width: "wide", sig: "e" + c.step });
 
       const shelfTitles = [
-        c.dpMode === "ddp" ? "Data Parallel (DDP) · slice batch only" : "ZeRO-3 / FSDP · slice batch + shard weights/grads/Adam",
-        "Tensor Parallel (TP) · Y = X[W0 | W1] → All-Reduce every layer",
-        "Pipeline Parallel (PP) · Stages 0 → 1 with micro-batches",
-        "Sequence & Context Parallel (SP / CP) · slice long token sequence",
-        "Expert Parallel (MoE EP) · router dispatches tokens All-to-All",
+        c.dpMode === "ddp" ? ["Data Parallel (DDP)", "slice batch only"] : ["ZeRO-3 / FSDP · slice batch", "shard weights / grads / Adam"],
+        ["Tensor Parallel (TP)", "Y = X[W0 | W1] · All-Reduce"],
+        ["Pipeline Parallel (PP)", "stages 0 → 1 with micro-batches"],
+        ["Sequence & Context Parallel", "SP / CP · slice long token sequence"],
+        ["Expert Parallel (MoE EP)", "router sends tokens All-to-All"],
       ];
-      p.block({ key: "slice", x: 0, y: -40, z: 148, w: 480, d: 44, h: 36, tone: c.step === 1 || c.step === 4 ? "active" : "kv", label: [shelfTitles[c.step]], fs: 11.8, sig: shelfTitles[c.step] });
+      p.block({ key: "slice", x: 0, y: -40, z: 148, w: 480, d: 44, h: 36, tone: c.step === 1 || c.step === 4 ? "active" : "kv", label: shelfTitles[c.step], fs: 11.8, sig: shelfTitles[c.step].join(" · ") });
 
       if (c.step === 0) {
         p.travel({ path: [[54, 78, 60], [200, 80, 12], [280, 80, 12], [334, 78, 60]], tone: c.dpMode === "fsdp" ? "pass" : "kv", label: c.dpMode === "fsdp" ? "AG" : "AR", duration: 1050, keep: false, r: 12 });
-        p.pill({ key: "mp-p", at: [240, 80, 12], dx: 0, dy: 84, text: c.dpMode === "fsdp" ? ["All-Gather weights", "Reduce-Scatter grads"] : [v.comm + " All-Reduce grads", "every GPU keeps full weights"], tone: c.dpMode === "fsdp" ? "pass" : "kv", fs: 12, sig: c.dpMode + c.vendor });
+        p.pill({ key: "mp-p", at: [240, 80, 12], dx: p.narrow ? 0 : -230, dy: p.narrow ? 84 : 60, anchor: p.narrow ? "middle" : "end", text: c.dpMode === "fsdp" ? ["All-Gather weights", "Reduce-Scatter grads"] : [v.comm + " All-Reduce grads", "every GPU keeps full weights"], tone: c.dpMode === "fsdp" ? "pass" : "kv", fs: 12, sig: c.dpMode + c.vendor });
       }
       if (c.step === 1) {
         p.travel({ path: [[54, 78, 60], [146, 78, 60]], tone: "active", label: "AR", duration: 800, keep: false, r: 12 });
         p.travel({ path: [[334, 78, 60], [426, 78, 60]], tone: "active", label: "AR", duration: 800, keep: false, r: 12 });
-        p.pill({ key: "mp-p", at: [100, 160, 18], dx: -24, dy: 44, anchor: "end", text: [v.intra, "stay inside node!"], tone: "active", fs: 12, sig: "tp" + c.vendor });
+        p.pill({ key: "mp-p", at: [240, 80, 12], dx: p.narrow ? 0 : -230, dy: p.narrow ? 84 : 60, anchor: p.narrow ? "middle" : "end", text: [v.intra, "stay inside node!"], tone: "active", fs: 12, sig: "tp" + c.vendor });
       }
       if (c.step === 2) {
         p.travel({ path: [[146, 78, 60], [200, 80, 12], [280, 80, 12], [334, 78, 60]], tone: "kv", label: "act", duration: 1000, keep: false, r: 12 });
-        p.pill({ key: "mp-p", at: [240, 80, 12], dx: 0, dy: 84, text: ["P2P Send/Recv activations", v.inter], tone: "kv", fs: 12, sig: "pp" + c.vendor });
+        p.pill({ key: "mp-p", at: [240, 80, 12], dx: p.narrow ? 0 : -230, dy: p.narrow ? 84 : 60, anchor: p.narrow ? "middle" : "end", text: ["P2P Send/Recv activations", v.inter], tone: "kv", fs: 12, sig: "pp" + c.vendor });
       }
       if (c.step === 3) {
         p.travel({ path: [[54, 78, 60], [146, 78, 60], [200, 80, 12], [280, 80, 12], [334, 78, 60], [426, 78, 60]], tone: "kv", label: "KV", duration: 1300, keep: false, r: 12 });
-        p.pill({ key: "mp-p", at: [240, 80, 12], dx: 0, dy: 84, text: ["Ring Attention / Ulysses", "splits 128K+ context"], tone: "kv", fs: 12 });
+        p.pill({ key: "mp-p", at: [240, 80, 12], dx: p.narrow ? 0 : -230, dy: p.narrow ? 84 : 60, anchor: p.narrow ? "middle" : "end", text: ["Ring Attention / Ulysses", "splits 128K+ context"], tone: "kv", fs: 12 });
       }
       if (c.step === 4) {
         p.travel({ path: [[54, 78, 60], [200, 80, 12], [280, 80, 12], [426, 78, 60]], tone: "active", label: "tok", duration: 1050, keep: false, r: 12 });
         p.travel({ path: [[334, 78, 60], [280, 80, 12], [200, 80, 12], [146, 78, 60]], tone: "pass", label: "tok", delay: 220, duration: 1050, keep: false, r: 12 });
-        p.pill({ key: "mp-p", at: [240, 80, 12], dx: 0, dy: 84, text: ["Sparse All-to-All", v.moe], tone: "active", fs: 12, sig: "ep" + c.vendor });
+        p.pill({ key: "mp-p", at: [240, 80, 12], dx: p.narrow ? 0 : -230, dy: p.narrow ? 84 : 60, anchor: p.narrow ? "middle" : "end", text: ["Sparse All-to-All", v.moe], tone: "active", fs: 12, sig: "ep" + c.vendor });
       }
     },
     readouts(c) {
@@ -375,7 +377,7 @@
     id: "training-optimization",
     title: "Training at scale: NeMo vs Primus",
     goal: "See how distributed training frameworks shard a giant model across nodes, route MoE experts, and train in FP8/FP4.",
-    viewBox: "-230 -290 790 680",
+    viewBox: "-440 -260 1160 600",
     compactViewBox: "-190 -290 690 780",
     legend: [["Active compute / shard", "#a84028"], ["Collective / activation transfer", "#356283"], ["FP32 master / healthy state", "#2e7556"]],
     toggles: [
@@ -424,7 +426,7 @@
     draw(p, c) {
       const v = trainVendor[c.vendor];
       // Two nodes on ground z=0, aligned to FLOOR_TILE=40 (x=0..200 and x=280..480, y=0..160).
-      const nodes = [{ key: "node0", x: 0, title: "Node 0 · Stage 0" }, { key: "node1", x: 280, title: "Node 1 · Stage 1" }];
+      const nodes = [{ key: "node0", x: 0, title: "Node 0" }, { key: "node1", x: 280, title: "Node 1" }];
       nodes.forEach((n, ni) => {
         const nodeTone = c.step === 0 && ni === 1 ? "ghost" : c.step === 4 ? "pass" : "base";
         p.sprite({ key: n.key, kind: "server", x: n.x, y: 0, z: 0, w: 200, d: 160, h: 20, tone: nodeTone, label: [n.title], labelAt: "face", fs: 11.5, sig: n.key + nodeTone });
@@ -440,10 +442,10 @@
             : c.step === 2 ? "Exp " + idx
             : c.step === 3 ? (c.prec === "lowp" ? "FP8/4" : "BF16")
             : "GPU " + idx;
-          p.sprite({ key: "g" + idx, kind: "gpu-card", x: gx, y: 36, z: 20, w: 68, d: 84, h: 40, tone, state: tone === "stop" ? "hot" : tone === "ghost" ? "off" : tone === "active" ? "busy" : undefined, top: topLabel, fs: 11.5, sig: tone + topLabel });
+          p.sprite({ key: "g" + idx, kind: "gpu-card", x: gx, y: 36, z: 20, w: 76, d: 84, h: 40, tone, state: tone === "stop" ? "hot" : tone === "ghost" ? "off" : tone === "active" ? "busy" : undefined, top: topLabel, fs: 11.5, sig: tone + topLabel });
         });
         // Intra-node TP wire.
-        const tpWire = [[n.x + 88, 78, 36], [n.x + 112, 78, 36]];
+        const tpWire = [[n.x + 96, 78, 36], [n.x + 112, 78, 36]];
         p.wire({ key: "tp" + ni, path: tpWire, state: c.step === 1 ? "flow" : c.step === 2 ? "kv" : "idle", width: "wide", sig: "tp" + c.step });
       });
 
@@ -453,7 +455,7 @@
 
       // Overhead orchestration shelf.
       const orchTone = c.step === 4 || c.step === 3 ? "active" : c.step === 0 ? "ghost" : "base";
-      p.block({ key: "orch", x: 0, y: -40, z: 148, w: 480, d: 44, h: 36, tone: orchTone, label: [v.orch], fs: 12.2, sig: v.orch + orchTone });
+      p.block({ key: "orch", x: 0, y: -40, z: 148, w: 480, d: 44, h: 36, tone: orchTone, label: [v.orch.slice(0, v.orch.lastIndexOf(" · ")), v.orch.slice(v.orch.lastIndexOf(" · ") + 3)], fs: 12.2, sig: v.orch + orchTone });
 
       if (c.step === 0) {
         p.pill({ key: "oom-p", at: [54, 78, 60], dx: -40, dy: -66, anchor: "end", text: ["Weights + grads + Adam", "overflows 1 GPU"], tone: "stop", fs: 12.5 });
@@ -461,17 +463,17 @@
       if (c.step === 1) {
         p.travel({ path: [[54, 78, 60], [146, 78, 60]], tone: "active", label: "TP", duration: 950, keep: false, r: 12 });
         p.travel({ path: [[146, 78, 60], [200, 80, 14], [280, 80, 14], [334, 78, 60]], tone: "kv", label: "PP", delay: 400, duration: 1100, keep: false, r: 12 });
-        p.pill({ key: "tp-l", at: [100, 160, 20], dx: -40, dy: 44, anchor: "end", text: [v.intra, "inside node"], tone: "active", fs: 12, sig: v.intra });
-        p.pill({ key: "pp-l", at: [240, 80, 14], dx: 10, dy: 82, text: [v.inter, "between nodes"], tone: "kv", fs: 12, sig: v.inter });
+        p.pill({ key: "tp-l", at: [100, 160, 20], dx: -150, dy: 30, anchor: "end", text: [v.intra, "inside node"], tone: "active", fs: 12, sig: v.intra });
+        p.pill({ key: "pp-l", at: [240, 80, 14], dx: p.narrow ? 10 : -40, dy: p.narrow ? 82 : 110, anchor: p.narrow ? "middle" : "end", text: [v.inter, "between nodes"], tone: "kv", fs: 12, sig: v.inter });
       }
       if (c.step === 2) {
         p.travel({ path: [[54, 78, 60], [200, 80, 14], [280, 80, 14], [426, 78, 60]], tone: "kv", label: "tok", duration: 1100, keep: false, r: 12 });
         p.travel({ path: [[334, 78, 60], [280, 80, 14], [200, 80, 14], [146, 78, 60]], tone: "active", label: "tok", delay: 250, duration: 1100, keep: false, r: 12 });
-        p.pill({ key: "moe-l", at: [240, 80, 14], dx: 0, dy: 88, text: [v.moe, "sparse token routing"], tone: "kv", fs: 12, sig: v.moe });
+        p.pill({ key: "moe-l", at: [240, 80, 14], dx: p.narrow ? 0 : -40, dy: p.narrow ? 88 : 110, anchor: p.narrow ? "middle" : "end", text: [v.moe, "sparse token routing"], tone: "kv", fs: 12, sig: v.moe });
       }
       if (c.step === 3) {
         // Precision comparison bars (illustrative).
-        const bx = p.narrow ? -160 : 120, by = p.narrow ? 320 : -260;
+        const bx = p.narrow ? -160 : -420, by = p.narrow ? 320 : 230;
         const low = c.prec === "lowp";
         p.caption({ key: "pr-cap", at: [bx, by - 10], text: low ? v.lowp + " (illustrative)" : "BF16 mixed baseline (illustrative)", tone: low ? "pass" : "strong", fs: 12, anchor: "start", sig: c.vendor + c.prec });
         p.rect({ key: "pr-gemm", x: bx, y: by + 4, w: low ? 195 : 290, h: 20, tone: low ? "active" : "ink", text: low ? "GEMM ~0.55×" : "BF16 GEMM 1.00×", fs: 11.5, sig: "g" + low });
@@ -480,7 +482,7 @@
       if (c.step === 4) {
         p.wire({ key: "c0", path: [[100, -18, 148], [100, 78, 60]], state: "soft" });
         p.wire({ key: "c1", path: [[380, -18, 148], [380, 78, 60]], state: "soft" });
-        p.pill({ key: "rl-l", at: [240, -18, 184], dx: 0, dy: -46, text: [v.rl, "pre-train → SFT → RL + fault recovery"], tone: "pass", fs: 12, sig: v.rl });
+        p.pill({ key: "rl-l", at: p.narrow ? [240, -18, 184] : [0, -40, 184], dx: p.narrow ? 0 : -40, dy: p.narrow ? -46 : 40, anchor: p.narrow ? "middle" : "end", text: [v.rl, "pre-train → SFT → RL", "+ fault recovery"], tone: "pass", fs: 12, sig: v.rl });
       }
     },
     readouts(c) {
@@ -549,11 +551,14 @@
     },
   };
 
+  // "Model Optimizer (PTQ / QAT)" -> two face lines, so the shelf label wraps where it reads well.
+  const twoLines = (text) => (text.includes(" (") ? [text.slice(0, text.indexOf(" (")), text.slice(text.indexOf(" (") + 1)] : [text]);
+
   L["inference-optimization"] = {
     id: "inference-optimization",
     title: "Inference serving: TRT-LLM & Dynamo vs ROCm",
     goal: "Follow how quantization, fused serving engines, paged KV cache, and disaggregated Prefill–Decode cut serving latency.",
-    viewBox: "-290 -230 760 700",
+    viewBox: "-440 -215 1260 640",
     compactViewBox: "-240 -240 640 760",
     legend: [["Prefill / active compute", "#a84028"], ["KV transfer / decode", "#356283"], ["Quantized / routed", "#2e7556"]],
     toggles: [
@@ -607,12 +612,14 @@
       const dTone = c.step === 2 || c.step === 3 ? "kv" : c.step === 4 ? "pass" : "base";
 
       p.sprite({ key: "router", kind: "server", x: 0, y: 0, z: 0, w: 120, d: 120, h: 36, tone: rTone, state: c.step === 2 || c.step === 4 ? "busy" : "idle", label: [v.router], fs: 12, sig: v.router + rTone });
-      p.sprite({ key: "prefill", kind: "gpu-board", x: 240, y: -40, z: 0, w: 160, d: 120, h: 42, tone: pTone, label: ["Prefill pool", "compute-bound"], fs: 12, sig: "pf" + pTone + c.vendor });
-      p.sprite({ key: "decode", kind: "gpu-board", x: 240, y: 240, z: 0, w: 160, d: 120, h: 42, tone: dTone, label: ["Decode pool", "often bandwidth-bound"], fs: 12, sig: "dc" + dTone + c.vendor });
+      p.sprite({ key: "prefill", kind: "gpu-board", x: 240, y: -40, z: 0, w: 160, d: 120, h: 42, tone: pTone, fs: 12, sig: "pf" + pTone + c.vendor });
+      p.pill({ key: "pf-name", at: [400, 20, 21], dx: 44, dy: 0, anchor: "start", text: ["Prefill pool", "compute-bound"], tone: "light", fs: 12 });
+      p.sprite({ key: "decode", kind: "gpu-board", x: 240, y: 240, z: 0, w: 160, d: 120, h: 42, tone: dTone, label: p.narrow ? ["Decode pool", "often bandwidth-bound"] : undefined, fs: 12, sig: "dc" + dTone + c.vendor });
+      if (!p.narrow) p.pill({ key: "dc-name", at: [240, 330, 21], dx: -70, dy: 40, anchor: "end", text: ["Decode pool", "often", "bandwidth-bound"], tone: "light", fs: 12 });
 
       // Overhead offline quantization / engine prep shelf.
       const prepTone = c.step === 0 ? "pass" : c.step === 1 ? "active" : "ghost";
-      p.block({ key: "prep", x: 0, y: -40, z: 140, w: 360, d: 44, h: 34, tone: prepTone, label: [c.step === 1 ? v.engine : v.prep], fs: 12, sig: v.prep + v.engine + c.step + c.qfmt });
+      p.block({ key: "prep", x: 0, y: -40, z: 140, w: 360, d: 44, h: 34, tone: prepTone, label: twoLines(c.step === 1 ? v.engine : v.prep), fs: 12, sig: v.prep + v.engine + c.step + c.qfmt });
 
       // Wires between stations.
       p.wire({ key: "w-rp", path: [[120, 40, 18], [240, 40, 20]], state: c.step === 3 || c.step === 4 ? "flow" : "idle", width: "wide", sig: "rp" + c.step });
@@ -621,28 +628,28 @@
 
       if (c.step === 0) {
         p.wire({ key: "w-load", path: [[320, -18, 140], [320, 20, 42]], state: "soft" });
-        p.pill({ key: "q-pill", at: [180, -18, 174], dx: 0, dy: -46, text: [q.name + " · " + q.block, q.scale], tone: "pass", fs: 12, sig: c.qfmt });
+        p.pill({ key: "q-pill", at: p.narrow ? [180, -18, 174] : [0, -18, 174], dx: p.narrow ? 0 : -40, dy: p.narrow ? -46 : 60, anchor: p.narrow ? "middle" : "end", text: p.narrow ? [q.name + " · " + q.block, q.scale] : [q.name, q.block, ...(q.scale.includes(" + ") ? [q.scale.slice(0, q.scale.indexOf(" + ") + 2), q.scale.slice(q.scale.indexOf(" + ") + 3)] : twoLines(q.scale))], tone: "pass", fs: 12, sig: c.qfmt });
       }
       if (c.step === 1) {
         p.travel({ path: [[180, -18, 140], [320, 20, 42]], tone: "active", label: "bin", duration: 950, keep: false, r: 12 });
-        p.pill({ key: "eng-p", at: p.narrow ? [400, 20, 42] : [60, -18, 174], dx: p.narrow ? 80 : -20, dy: p.narrow ? -85 : -50, anchor: p.narrow ? "start" : "middle", text: [v.engine, "fused ops + GPU graphs"], tone: "active", fs: 12, sig: v.engine });
+        p.pill({ key: "eng-p", at: p.narrow ? [400, 20, 42] : [0, -18, 174], dx: p.narrow ? 80 : -80, dy: p.narrow ? -85 : 20, anchor: p.narrow ? "start" : "end", text: p.narrow ? [v.engine, "fused ops + GPU graphs"] : ["Fused ops", "+ GPU graphs"], tone: "active", fs: 12, sig: v.engine });
       }
       if (c.step === 2) {
         // Paged KV blocks held by the decode pool, floating just above its GPUs.
         for (let i = 0; i < 4; i += 1) {
           p.block({ key: "kvb" + i, x: 248 + i * 38, y: 284, z: 58, w: 34, d: 34, h: 18, tone: i < 2 ? "pass" : "kv", sig: "k" + i + c.vendor });
         }
-        p.pill({ key: "kv-p", at: [240, 360, 0], dx: -8, dy: 104, anchor: "end", text: [v.cache, "shared prefix reused"], tone: "kv", fs: 12, sig: v.cache });
+        p.pill({ key: "kv-p", at: [400, 300, 21], dx: 84, dy: 20, anchor: "start", text: [v.cache, "shared prefix reused"], tone: "kv", fs: 12, sig: v.cache });
       }
       if (c.step === 3) {
         p.travel({ path: [[60, 60, 36], [120, 40, 18], [240, 40, 20], [320, 20, 42]], tone: "active", label: "in", duration: 900, keep: false, r: 11 });
         p.travel({ path: [[320, 20, 42], [320, 80, 20], [320, 240, 20], [320, 300, 42]], tone: "kv", label: "KV", delay: 650, duration: 900, keep: false, r: 12 });
-        p.pill({ key: "xfer-p", at: [400, 160, 20], dx: 24, dy: 0, anchor: "start", text: [v.xfer, "zero stall on decode"], tone: "kv", fs: 12, sig: v.xfer });
+        p.pill({ key: "xfer-p", at: [400, 160, 20], dx: 60, dy: 20, anchor: "start", text: [v.xfer, "zero stall on decode"], tone: "kv", fs: 12, sig: v.xfer });
       }
       if (c.step === 4) {
         p.travel({ path: [[60, 120, 18], [60, 300, 18], [240, 300, 20], [320, 300, 42]], tone: "pass", label: "hit", duration: 1000, keep: false, r: 12 });
-        p.pill({ key: "rt-p", at: [60, 220, 18], dx: -24, dy: 40, anchor: "end", text: ["KV-aware route", "skips repeat prefill"], tone: "pass", fs: 12 });
-        p.pill({ key: "sp-p", at: p.narrow ? [400, 300, 42] : [320, 360, 0], dx: p.narrow ? 24 : 130, dy: p.narrow ? 40 : 60, anchor: "start", text: [v.spec, "verify batch in 1 pass"], tone: "active", fs: 12, sig: v.spec });
+        p.pill({ key: "rt-p", at: p.narrow ? [60, 220, 18] : [60, 140, 18], dx: p.narrow ? -60 : -40, dy: p.narrow ? 50 : -110, anchor: "end", text: ["KV-aware route", "skips repeat prefill"], tone: "pass", fs: 12 });
+        p.pill({ key: "sp-p", at: p.narrow ? [400, 300, 42] : [400, 300, 21], dx: p.narrow ? 24 : 84, dy: p.narrow ? 40 : 20, anchor: "start", text: [v.spec, "verify batch in 1 pass"], tone: "active", fs: 12, sig: v.spec });
       }
     },
     readouts(c) {
@@ -651,7 +658,7 @@
       return [
         ["Serving stack", v.name],
         ["Stage in focus", ["Weight quantization", "Fused engine & GPU graphs", "Batching & KV cache", "Disaggregated Prefill–Decode", "KV-aware routing & speculative"][c.step], c.step === 0 || c.step === 4 ? "pass" : "log"],
-        ["Quantization format", c.step === 0 ? `${q.name} · ${q.block} · ${q.bits}` : "FP8 or block-scaled FP4 (NVFP4 / MXFP4)"],
+        ["Quantization format", c.step === 0 ? `${q.name.split(" ")[0]} · ${q.block} · ${q.bits.replace("/element", "")}` : "FP8 or block-scaled FP4 (NVFP4 / MXFP4)"],
         ["Scale & hardware", c.step === 0 ? `${q.scale} · ${q.hw}` : v.engine],
         ["KV transfer / cache", c.step === 3 ? v.xfer : v.cache],
         ["Latency win", [

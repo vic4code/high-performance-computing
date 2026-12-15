@@ -113,11 +113,11 @@
     p.block({ key: "weights", x: 16, y: 16, z: 8, w: 128, d: 128, h: wH, tone: "weights", sig: "w" + c.fmt + c.vendor, link: 2 });
     p.block({ key: "kvroom", x: 16, y: 16, z: 8 + wH, w: 128, d: 128, h: capH - wH, tone: "kv", dim: true, sig: "kv" + c.fmt + c.vendor });
     p.block({ key: "hbm", x: 0, y: 0, z: 0, w: 160, d: 160, h: capH + 8, tone: "glass", sig: "cap" + c.vendor });
-    p.pill({ key: "w-l", at: [16, 144, 8 + wH / 2], dx: -70, dy: 0, anchor: "end", text: ["Weights", f.gbText], tone: "active", fs: 13, sig: "wl" + f.gbText });
-    p.pill({ key: "kv-l", at: [16, 144, 8 + wH + (capH - wH) / 2], dx: -70, dy: -10, anchor: "end", text: ["Room for KV + batch", f.roomText], tone: "kv", fs: 13, sig: "kl" + f.roomText });
-    p.gauge({ key: "hbm-g", at: [80, 80, capH + 8], dx: 0, dy: -44, value: f.gb / g.cap * 100, label: g.name + " HBM", text: Math.round(f.gb / g.cap * 100) + "%" });
+    p.pill({ key: "w-l", at: [16, 144, 8 + wH / 2], dx: -70, dy: 20, anchor: "end", text: ["Weights", f.gbText], tone: "active", fs: 13, sig: "wl" + f.gbText });
+    p.pill({ key: "kv-l", at: [16, 144, 8 + wH + (capH - wH) / 2], dx: -70, dy: -40, anchor: "end", text: ["Room for KV + batch", f.roomText], tone: "kv", fs: 13, sig: "kl" + f.roomText });
+    p.gauge({ key: "hbm-g", at: [80, 80, capH + 8], dx: -10, dy: -150, value: f.gb / g.cap * 100, label: g.name + " HBM", text: Math.round(f.gb / g.cap * 100) + "%" });
     const cx = p.narrow ? 240 : 280, cy = p.narrow ? 280 : 0;
-    p.sprite({ key: "math", kind: "chip", x: cx, y: cy, z: 0, w: 120, d: 120, h: 40, tone: "active", state: "busy", top: g.core, fs: 12, sig: "m" + c.vendor });
+    p.sprite({ key: "math", kind: "chip", x: cx, y: cy, z: 0, w: 120, d: 120, h: 40, tone: "active", state: "busy", label: g.core, fs: 12, sig: "m" + c.vendor });
     const path = [[160, 80, 40], [cx + 10, cy + 60, 30]];
     p.wire({ key: "read", path, state: "flow", width: "wide", sig: "r" + c.fmt });
     p.flow({ path, tone: "weights", count: 4, period: Math.round(500 + f.gb * 14) });
@@ -144,7 +144,7 @@
     p.block({ key: "blk-base", x: 0, y: -120, z: 0, w: 480, d: 40, h: 6, tone: "base", sig: "bb" });
     BLOCK.forEach((v, i) => {
       const max = Math.abs(v) === AMAX, pick = v === X;
-      p.block({ key: "bw" + i, x: i * 60 + 4, y: -116, z: 6, w: 52, d: 32, h: 10, tone: pick ? "active" : max ? "work" : "weights", top: p.compact ? null : String(v).replace("-", "−"), fs: 11, sig: "bw" + i + (max || pick) });
+      p.block({ key: "bw" + i, x: i * 60 + 4, y: -116, z: 6, w: 52, d: 32, h: 10, tone: pick ? "active" : max ? "work" : "weights", top: p.compact || !max ? null : String(v).replace("-", "−"), fs: 11, sig: "bw" + i + (max || pick) });
     });
     p.pill({ key: "blk-l", at: [0, -100, 10], dx: -40, dy: -20, anchor: "end", text: ["One block of 8 weights", "max |x| = 0.96 sets the scale"], tone: "dark", fs: 12 });
     p.block({ key: "line", x: 0, y: 0, z: 0, w: 480, d: 40, h: 10, tone: c.fmt === "fp16" ? "weights" : "base", sig: "ln" + c.fmt });
@@ -161,14 +161,14 @@
     p.pill({ key: "x-l", at: [lx(X), 20, 56], dx: p.narrow ? -70 : -170, dy: p.narrow ? 10 : 40, text: "x = 0.31", tone: "active", fs: 13 });
     if (!same) p.pill({ key: "q-l", at: [lx(q.deq), 20, 40], dx: 40, dy: 70, text: "→ " + String(Math.round(q.deq * 1e5) / 1e5), tone: q.err / X > 0.05 ? "stop" : "pass", fs: 13, sig: "ql" + q.deq });
     if (q.top !== undefined) p.pill({ key: "top-l", at: [lx(q.top), 20, 18], dx: 60, dy: 80, text: ["top level " + q.top, "0.96 is clamped here"], tone: q.top < 0.9 ? "stop" : "light", fs: 12, sig: "tl" + q.top });
-    p.caption({ key: "line-cap", at: [S.P(0, 40, 0)[0] + 10, S.P(0, 40, 0)[1] + 84], anchor: "end", text: c.fmt === "fp16" ? "65,536 FP16 codes: looks continuous" : c.fmt === "fp8" ? "FP8 levels crowd near 0" : c.fmt === "int4" ? "16 evenly spaced INT4 levels" : "15 uneven E2M1 levels × scale", fs: 13, sig: "lc" + c.fmt });
+    p.pill({ key: "line-cap", at: p.narrow ? [lx(-0.5), 40, 10] : [0, 40, 0], dx: p.narrow ? 0 : -20, dy: p.narrow ? 70 : 30, anchor: p.narrow ? "middle" : "end", text: c.fmt === "fp16" ? "65,536 FP16 codes: looks continuous" : c.fmt === "fp8" ? "FP8 levels crowd near 0" : c.fmt === "int4" ? "16 evenly spaced INT4 levels" : "15 uneven E2M1 levels × scale", tone: "light", fs: 12, sig: "lc" + c.fmt });
     p.card({ key: "q-card", corner: "tr", title: "Quantize 0.31 · " + f.short, rows: q.rows });
     p.gauge({ key: "err-g", at: [lx(q.deq), 40, 10], dx: p.narrow ? -60 : -150, dy: 90, value: Math.min(100, q.err / X * 100 * 5), label: "error", text: pct(q.err) });
   }
 
   // 3 · Granularity: a weight matrix, 4 rows × 8 tiles, 1 tile = 16 weights; colour = shared scale.
   const GRAN = {
-    fp16: { group: 0, label: "No scales: 16-bit values", per: "—", scales: 0 },
+    fp16: { group: 0, label: "No scales: 16-bit values", per: "no scales", scales: 0 },
     fp8: { group: 32, label: "Per tensor: 1 scale", per: "1 per tensor", scales: 1 },
     int4: { group: 8, label: "Per group: 1 scale / 128", per: "1 per 128 weights", scales: 4 },
     nvfp4: { group: 1, label: "Per block: 1 scale / 16", per: "1 per 16 weights", scales: 32 },
@@ -209,7 +209,7 @@
     p.block({ key: "w-base", x: W.x, y: W.y, z: 0, w: 160, d: 120, h: 8, tone: "ink", icon: "memory", sig: "wb" });
     p.block({ key: "w-stack", x: W.x + 14, y: W.y + 14, z: 8, w: 132, d: 92, h: f.w * 3.4, tone: wTone, top: "W" + f.w + " · weights", fs: 12, sig: "ws" + f.w, link: 3 });
     p.block({ key: "k-base", x: K.x, y: K.y, z: 0, w: 160, d: 120, h: 8, tone: "ink", icon: "memory", sig: "kb" });
-    p.block({ key: "k-stack", x: K.x + 14, y: K.y + 14, z: 8, w: 132, d: 92, h: f.kv * 3.4, tone: "kv", top: "KV" + f.kv + " · KV cache", fs: 12, sig: "ks" + f.kv });
+    p.block({ key: "k-stack", x: K.x + 14, y: K.y + 14, z: 8, w: 132, d: 92, h: f.kv * 3.4, tone: "kv", top: "KV" + f.kv + " · cache", fs: 12, sig: "ks" + f.kv });
     p.block({ key: "gemm", x: G.x, y: G.y, z: 0, w: 120, d: 120, h: 44, tone: "active", top: "GEMM", fs: 13, icon: "matrix", sig: "g" + c.fmt });
     p.block({ key: "act", x: A.x, y: A.y, z: 0, w: 80, d: 80, h: f.a * 1.6, tone: f.a < 16 ? "work" : "ghost", top: "A" + f.a, fs: 12, sig: "a" + f.a });
     const pw = [[W.x + 146, W.y + 60, 30], [G.x, G.y + 50, 30]];
@@ -221,9 +221,9 @@
     p.flow({ path: pw, tone: "weights", count: 3, period: 600 + f.w * 90 });
     p.flow({ path: pk, tone: "kv", count: 2, period: 2000 });
     p.flow({ path: pa, tone: "work", count: 2, period: 600 + f.a * 90 });
-    p.pill({ key: "math-l", at: [G.x + 120, G.y + 60, 44], dx: 60, dy: -10, anchor: "start", text: [f.math, c.fmt === "int4" ? "weights widened first" : c.fmt === "fp16" ? "reference" : "both inputs low-bit"], tone: c.fmt === "fp16" ? "light" : "active", fs: 12, sig: "ml" + c.fmt + c.vendor });
-    p.pill({ key: "kv-l", at: [K.x + 20, K.y + 120, 8], dx: n ? 0 : 150, dy: n ? 60 : 110, text: ["KV cache: its own choice", "FP8 KV halves it"], tone: "kv", fs: 12 });
-    const best = c.fmt === "int4" ? ["Best at", "small batch (≤ 4): bandwidth", true] : c.fmt === "fp16" ? ["Best at", "reference quality", true] : ["Best at", "large batch (≥ 16): + compute", true];
+    p.pill({ key: "math-l", at: [G.x + 120, G.y + 60, 44], dx: 80, dy: 10, anchor: "start", text: [f.math, c.fmt === "int4" ? "weights widened first" : c.fmt === "fp16" ? "reference" : "both inputs low-bit"], tone: c.fmt === "fp16" ? "light" : "active", fs: 12, sig: "ml" + c.fmt + c.vendor });
+    p.pill({ key: "kv-l", at: [K.x + 20, K.y + 120, 8], dx: n ? 0 : 60, dy: n ? 60 : 120, anchor: n ? "middle" : "end", text: n ? ["KV cache: its own choice", "FP8 KV halves it"] : ["KV: its own choice; FP8 KV halves it"], tone: "kv", fs: 12 });
+    const best = c.fmt === "int4" ? ["Best at", "batch ≤ 4 (bandwidth-bound)", true] : c.fmt === "fp16" ? ["Best at", "reference quality", true] : ["Best at", "batch ≥ 16 (compute matters)", true];
     p.card({ key: "what-card", corner: "tr", title: "What is quantized · " + f.short, rows: [["Weights", f.w + "-bit"], ["Activations", f.a + "-bit"], ["KV cache", "16-bit unless set"], best] });
   }
 
@@ -252,8 +252,8 @@
     });
     // The per-tensor INT8 range of the activations: set by the largest channel.
     p.block({ key: "range", x: 0, y: 0, z: 6, w: 320, d: 40, h: xmax, tone: "glass", sig: "rg" + xmax });
-    p.caption({ key: "x-cap", at: [S.P(0, 40, 0)[0] - 24, S.P(0, 40, 0)[1] + 4], text: "Activations X", anchor: "end", fs: 13 });
-    p.caption({ key: "w-cap", at: [S.P(0, 160, 0)[0] - 24, S.P(0, 160, 0)[1] + 4], text: "Weights W", anchor: "end", fs: 13 });
+    p.pill({ key: "x-cap", at: [0, 40, 6], dx: -45, dy: 0, anchor: "end", text: "Activations X", tone: "work", fs: 12 });
+    p.pill({ key: "w-cap", at: [0, 160, 6], dx: -20, dy: 0, anchor: "end", text: "Weights W", tone: "active", fs: 12 });
     const msg = {
       none: ["Outlier channels set", "the INT8 range"],
       smooth: ["X ÷ s, W × s:", "both now easy to quantize"],
@@ -266,7 +266,7 @@
     p.flow({ path: mul, tone: "work", count: 3, period: 1500 });
     if (fix === "gptq") { const path = [[20, 175, 6], [300, 175, 6]]; p.wire({ key: "sweep", path, state: "flow", sig: "sw" }); p.flow({ path, tone: "pass", count: 2, period: 1600 }); }
     const typical = 24;
-    p.gauge({ key: "use-g", at: [160, 40, 6], dx: p.narrow ? -40 : -170, dy: 120, value: typical / xmax * 100, label: "range used by typical channel", text: Math.round(typical / xmax * 100) + "%", tone: typical / xmax < 0.3 ? "stop" : "pass" });
+    p.gauge({ key: "use-g", at: [160, 40, 6], dx: p.narrow ? -40 : -240, dy: 150, value: typical / xmax * 100, label: "range used by typical channel", text: Math.round(typical / xmax * 100) + "%", tone: typical / xmax < 0.3 ? "stop" : "pass" });
     const rows = {
       none: [["INT8 scale set by", "largest |x|"], ["Outliers vs typical", "~100×"], ["Outliers sit in", "fixed channels"], ["Typical channels", "few levels", "stop"]],
       smooth: [["s = max|X|^α ÷ max|W|^(1−α)", ""], ["α", "0.5"], ["(X ÷ s)(s · W)", "= X · W", true], ["Result", "INT8 W8A8"]],
@@ -306,8 +306,8 @@
     if (!none) { p.flow({ path: main, tone: "weights", count: 3, period: 2200 }); p.flow({ path: cal, tone: "work", count: 2, period: 1600 }); }
     p.flow({ path: toGate, tone: "pass", count: 2, period: 1400 });
     p.sprite({ key: "ds", kind: "person", x: gt.x + gt.w + 40, y: gt.y + gt.d, tone: "kv", sig: "ds" });
-    p.pill({ key: "qat-l", at: mid(qa, 26), dx: n ? 20 : 30, dy: n ? 70 : -60, anchor: "start", text: ["If the gate fails:", "fine-tune with fake quant"], tone: "kv", fs: 12 });
-    p.gauge({ key: "cal-g", at: mid(pt, 40), dx: n ? -80 : 0, dy: n ? -60 : 110, value: none ? 0 : c.fmt === "fp8" ? 25 : 60, label: "calibration", text: none ? "none" : c.fmt === "fp8" ? "minutes" : c.fmt === "int4" ? "tens of min" : "measure", tone: none ? "pass" : "work" });
+    p.pill({ key: "qat-l", at: mid(qa, 26), dx: n ? 20 : 30, dy: n ? 70 : -118, anchor: "start", text: ["If the gate fails:", "fine-tune with fake quant"], tone: "kv", fs: 12 });
+    p.gauge({ key: "cal-g", at: mid(pt, 40), dx: n ? -80 : 130, dy: n ? -60 : 120, value: none ? 0 : c.fmt === "fp8" ? 25 : 60, label: "calibration", text: none ? "none" : c.fmt === "fp8" ? "minutes" : c.fmt === "int4" ? "tens of min" : "measure", tone: none ? "pass" : "work" });
     p.card({ key: "cal-card", corner: "tl", title: "PTQ first · " + f.short, rows: none
       ? [["Quantization", "none"], ["Role", "the gate's baseline", true]]
       : [["PTQ", "calibrate scales"], ["Time (TRT-LLM)", c.fmt === "fp8" ? "minutes" : c.fmt === "int4" ? "tens of minutes" : "measure"], ["Accuracy", f.risk, f.riskTone === "pass" ? true : "work"], ["Else", "QAT / QAD"]] });
@@ -328,9 +328,9 @@
   function drawHardware(p, c) {
     const chips = HW[c.vendor], f = info(c);
     chips.forEach((chip, i) => {
-      const [x, y] = i === 0 ? [0, 0] : p.narrow ? [280, 280] : [320, 0];
+      const [x, y] = i === 0 ? [0, 0] : p.narrow ? [280, 280] : [360, -80];
       const ok = native(chip, c.fmt), w4 = c.fmt === "int4";
-      p.sprite({ key: "chip-" + chip.key, kind: "chip", x, y, z: 0, w: 200, d: 200, h: 18, tone: "ink", label: [chip.name + " · " + chip.arch], labelAt: "face", fs: 12, sig: "c" + c.vendor + i });
+      p.sprite({ key: "chip-" + chip.key, kind: "chip", x, y, z: 0, w: 200, d: 200, h: 18, tone: "ink", label: [chip.name + " · " + chip.arch], fs: 12, sig: "c" + c.vendor + i });
       for (let k = 0; k < 4; k += 1) {
         const tx = x + 16 + (k % 2) * 88, ty = y + 16 + Math.floor(k / 2) * 88;
         p.block({ key: `mu${i}-${k}`, x: tx, y: ty, z: 18, w: 80, d: 80, h: ok && !w4 ? 26 : 10, tone: !ok ? "stop" : w4 ? "work" : c.fmt === "fp16" ? "base" : "pass", icon: "matrix", sig: "mu" + c.fmt + c.vendor + i + ok });
@@ -362,7 +362,7 @@
     // The harness and the A/B endpoint run on servers; the two models keep flat tiles for their names.
     p.block({ key: "base-m", ...base, z: 0, w: 120, d: 80, h: 32, tone: "ink", icon: "chip", label: ["FP16 baseline"], fs: 12, sig: "bm" });
     p.block({ key: "cand-m", ...cand, z: 0, w: 120, d: 80, h: 32, tone: c.fmt === "fp16" ? "ghost" : "weights", icon: "chip", label: [f.short + " candidate"], fs: 12, sig: "cm" + c.fmt + c.vendor });
-    p.sprite({ key: "harness", kind: "server", ...h, z: 0, w: 120, d: 160, h: 44, tone: "active", state: "busy", top: "Eval harness", fs: 12, sig: "h" });
+    p.sprite({ key: "harness", kind: "server", ...h, z: 0, w: 120, d: 160, h: 44, tone: "active", state: "busy", label: "Eval harness", fs: 12, sig: "h" });
     p.sprite({ key: "ab", kind: "server", ...ab, z: 0, w: 120, d: 120, h: 30, tone: "pass", top: "A/B test", fs: 12, sig: "ab" });
     const p1 = [[120, 40, 16], [h.x, h.y + 40, 22]], p2 = [[120, 200, 16], [h.x, h.y + 120, 22]], p3 = [[h.x + 120, h.y + 80, 22], [ab.x, ab.y + 60, 15]];
     p.wire({ key: "e1", path: p1, state: "flow" }); p.wire({ key: "e2", path: p2, state: "flow" }); p.wire({ key: "e3", path: p3, state: "kv" });
@@ -377,24 +377,26 @@
       : [["FP16 baseline", "69.1", c.fmt === "fp16"], ["FP8", "68.5 (−0.87%)", c.fmt === "fp8"], ["INT8 SmoothQuant", "67.2 (−2.75%)"], ["INT4 AWQ", "68.4 (−1.01%)", c.fmt === "int4"]];
     p.card({ key: "eval-card", corner: "tr", title: c.fmt === "fp4" ? "Published FP4 accuracy" : "MMLU · LLaMA-v2-70B (TRT-LLM)", rows });
     p.gauge({ key: "kept-g", at: [0, 0, 32], dx: n ? -20 : -40, dy: -50, anchor: "end", value: kept ?? 50, label: "MMLU kept", text: kept ? kept + "%" : "not published", tone: kept ? "pass" : "work" });
-    p.pill({ key: "own-l", at: [ab.x, ab.y + 100, 15], dx: n ? -60 : -120, dy: 60, anchor: "end", text: ["Your tasks decide:", "RAG answers, long context"], tone: "dark", fs: 12, sig: "own" + (tab[c.fmt] ? 1 : 0) });
+    p.pill({ key: "own-l", at: [ab.x, ab.y + 100, 15], dx: n ? -60 : -260, dy: 60, anchor: "end", text: ["Your tasks decide:", "RAG answers, long context"], tone: "dark", fs: 12, sig: "own" + (tab[c.fmt] ? 1 : 0) });
   }
 
   // 9 · Tooling: vendor quantizer → serving engine, and LLM Compressor → vLLM on both vendors.
   function drawTools(p, c) {
     const amd = amdOf(c), f = info(c), n = p.narrow;
-    const ck = { x: 0, y: 80 }, tl = n ? { x: 160, y: 0 } : { x: 200, y: 0 }, en = n ? { x: 320, y: 0 } : { x: 400, y: 0 }, lc = n ? { x: 160, y: 200 } : { x: 200, y: 200 }, vl = n ? { x: 320, y: 200 } : { x: 400, y: 200 };
-    p.block({ key: "hf", ...ck, z: 0, w: 120, d: 80, h: 30, tone: "ink", icon: "db", label: ["Checkpoint"], fs: 12, sig: "hf" });
+    const ck = { x: 0, y: 80 }, tl = n ? { x: 160, y: 0 } : { x: 200, y: 0 }, en = n ? { x: 320, y: 0 } : { x: 440, y: -40 }, lc = n ? { x: 160, y: 200 } : { x: 200, y: 200 }, vl = n ? { x: 320, y: 200 } : { x: 400, y: 200 };
+    p.block({ key: "hf", ...ck, z: 0, w: 120, d: 80, h: 30, tone: "ink", icon: "db", fs: 12, sig: "hf" });
+    p.pill({ key: "hf-l", at: [ck.x, ck.y, 30], dx: n ? 0 : -20, dy: -30, anchor: n ? "middle" : "end", text: "Checkpoint", tone: "light", fs: 12 });
     p.block({ key: "tool", ...tl, z: 0, w: 120, d: 120, h: 40, tone: "active", icon: "gear", label: [amd ? "AMD Quark" : "Model Optimizer"], fs: 12, sig: "tl" + c.vendor });
-    p.sprite({ key: "engine", kind: "server", ...en, z: 0, w: 120, d: 120, h: 40, tone: "pass", label: [amd ? "vLLM / SGLang" : "TensorRT-LLM"], labelAt: "face", fs: 12, sig: "en" + c.vendor });
-    p.block({ key: "llmc", ...lc, z: 0, w: 120, d: 120, h: 34, tone: "work", icon: "gear", label: ["LLM Compressor"], fs: 12, sig: "lc" });
+    p.sprite({ key: "engine", kind: "server", ...en, z: 0, w: 120, d: 120, h: 40, tone: "pass", label: [amd ? "vLLM / SGLang" : "TensorRT-LLM"], fs: 12, sig: "en" + c.vendor });
+    p.block({ key: "llmc", ...lc, z: 0, w: 120, d: 120, h: 34, tone: "work", icon: "gear", fs: 12, sig: "lc" });
+    p.pill({ key: "llmc-l", at: [lc.x, lc.y + 120, 0], dx: n ? 0 : -20, dy: n ? 30 : 10, anchor: n ? "middle" : "end", text: "LLM Compressor", tone: "work", fs: 12 });
     p.sprite({ key: "vllm", kind: "server", ...vl, z: 0, w: 120, d: 120, h: 34, tone: "pass", label: ["vLLM"], labelAt: "face", fs: 12, sig: "vl" });
     const a = [[ck.x + 120, ck.y + 30, 15], [tl.x, tl.y + 60, 20]], b = [[tl.x + 120, tl.y + 60, 20], [en.x, en.y + 60, 20]];
     const d = [[ck.x + 120, ck.y + 50, 15], [lc.x, lc.y + 60, 17]], e = [[lc.x + 120, lc.y + 60, 17], [vl.x, vl.y + 60, 17]];
     [["ta", a], ["tb", b], ["td", d], ["te", e]].forEach(([key, path]) => { p.wire({ key, path, state: "flow" }); p.flow({ path, tone: key === "td" || key === "te" ? "work" : "weights", count: 2, period: 1600 }); });
-    p.pill({ key: "fmt-l", at: [tl.x + 60, tl.y + 60, 40], dx: 0, dy: -80, text: [f.short === "FP16" ? "No quantization" : "Export " + f.short, "+ calibrate"], tone: c.fmt === "fp16" ? "light" : "active", fs: 12, sig: "fl" + f.short });
+    p.pill({ key: "fmt-l", at: [tl.x + 60, tl.y + 60, 40], dx: n ? 0 : -40, dy: n ? -80 : -160, anchor: n ? "middle" : "end", text: [f.short === "FP16" ? "No quantization" : "Export " + f.short, "+ calibrate"], tone: c.fmt === "fp16" ? "light" : "active", fs: 12, sig: "fl" + f.short });
     const rows = amd
-      ? [["Quark data types", "int4/uint4, int8, fp8, MX (fp4, fp6)"], ["Algorithms", "SmoothQuant, AWQ, GPTQ"], ["Also", "KV-cache quantization, QAT"], ["Serve", "vLLM loads Quark checkpoints", true]]
+      ? [["Quark types", "int4/uint4, int8, fp8, MX fp4/fp6"], ["Algorithms", "SmoothQuant, AWQ, GPTQ"], ["Also", "KV-cache quantization, QAT"], ["Serve", "vLLM loads Quark output", true]]
       : [["ModelOpt formats", "NVFP4, FP8, INT8, INT4"], ["Algorithms", "SmoothQuant, AWQ, …"], ["Modes", "PTQ and QAT"], ["Serve", "TensorRT-LLM or vLLM", true]];
     p.card({ key: "tool-card", corner: "tr", title: (amd ? "AMD Quark" : "NVIDIA Model Optimizer") + " · " + f.short, rows: [...rows, ["LLM Compressor", "FP8, INT8, INT4 → vLLM"]] });
   }
@@ -414,7 +416,7 @@
     p.card({ key: "rc-card", corner: "tr", title: "Your pick · " + f.short + " on " + f.g.name, rows: [
       ["Weights (70B)", f.gbText], ["Left for KV + batch", f.roomText, "kv"], ["Ceiling (illustrative)", "≈ " + f.ceil + " tok/s"], ["Accuracy risk", f.risk, f.riskTone === "pass" ? true : "work"], ["Ship only after", "your eval + A/B"],
     ] });
-    p.pill({ key: "rc-l", at: [240, 360, 10], dx: 0, dy: 60, text: "Click a tile to revisit that step", tone: "dark", fs: 12 });
+    p.pill({ key: "rc-l", at: [0, 0, 10], dx: p.narrow ? 0 : -40, dy: p.narrow ? -60 : -80, text: "Click a tile to revisit that step", tone: "dark", fs: 12 });
   }
 
   /* ------------------------------------------------------------------------ lesson */
@@ -439,8 +441,8 @@
     title: "Quantization: fewer bits, same answers",
     goal: "Learn how quantization maps numbers to fewer bits, how finely to share scales, what to quantize, which GPUs run each format natively, and how to prove accuracy before shipping.",
     viewBox: (c) => [
-      "-460 -300 1100 600", "-330 -250 900 560", "-330 -200 860 520", "-280 -220 980 540", "-330 -260 860 560",
-      "-340 -280 980 540", "-300 -270 900 620", "-300 -170 900 560", "-300 -230 860 640", "-300 -230 860 640",
+      "-595 -300 1370 600", "-430 -250 1232 560", "-472 -200 1144 520", "-384 -220 1188 540", "-436 -260 1232 560",
+      "-440 -315 1188 540", "-600 -305 1364 620", "-466 -170 1232 560", "-570 -230 1400 640", "-385 -230 1400 640",
     ][c.step],
     compactViewBox: (c) => [
       "-260 -280 600 820", "-80 -150 620 420", "-260 -180 560 520", "-400 -120 800 460", "-260 -230 560 560",

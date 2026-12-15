@@ -55,10 +55,10 @@
      Three screen rows: user mode (processes), kernel mode (scheduler, drivers), hardware (RAM,
      CPU, devices). Stations are snapped to the 40-unit floor grid. */
   const WIDE = {
-    p1: [-330, -255, 200, 120, 20], p2: [-60, -255, 160, 120, 20],
-    sched: [-330, -50, 200, 80, 22], drv: [-40, -50, 160, 80, 22], gdrv: [230, -25, 120, 80, 22],
-    ram: [-410, 120, 200, 120, 16], cpu: [-140, 120, 160, 120, 18],
-    ssd: [90, 100, 80, 80, 40], nic: [210, 165, 80, 80, 28], gpu: [400, 120, 120, 120, 22],
+    p1: [-330, -235, 240, 120, 20], p2: [-20, -235, 200, 120, 20],
+    sched: [-330, -50, 200, 80, 22], drv: [-40, -50, 200, 80, 22], gdrv: [190, -25, 120, 80, 22],
+    ram: [-410, 120, 240, 120, 20], cpu: [-100, 120, 200, 120, 22],
+    ssd: [130, 100, 80, 80, 40], nic: [250, 165, 80, 80, 28], gpu: [440, 120, 120, 120, 22],
   };
   const TALL = {
     p1: [-130, -420, 200, 120, 20], p2: [150, -420, 160, 120, 20],
@@ -67,7 +67,7 @@
     ssd: [-210, 260, 80, 80, 40], nic: [-80, 260, 80, 80, 28], gpu: [130, 260, 120, 120, 22],
   };
   const BAND = {
-    wide: { u1: -556, u2: 556, v1: -135, v2: 40, user: -318 },
+    wide: { u1: -556, u2: 556, v1: -135, v2: 40, user: -298 },
     tall: { u1: -286, u2: 286, v1: -300, v2: -50, user: -492 },
   };
 
@@ -80,10 +80,11 @@
   const top = (b, dz = 0, fx = 0.5, fy = 0.5) => [b.x + b.w * fx, b.y + b.d * fy, b.h + dz];
   // Sub-block footprints (relative to their station) used for drawing and for anchors.
   const SUB = {
-    code1: (b) => [b.x + 8, b.y + 8, 184, 40], stackA: (b) => [b.x + 8, b.y + 62, 88, 50], stackB: (b) => [b.x + 104, b.y + 62, 88, 50],
-    code2: (b) => [b.x + 8, b.y + 8, 144, 40], stackC: (b) => [b.x + 8, b.y + 62, 144, 50],
+    // Widths follow the station, so a wider station gives its labels more room.
+    code1: (b) => [b.x + 8, b.y + 72, b.w - 16, 40], stackA: (b) => [b.x + 8, b.y + 8, (b.w - 24) / 2, 50], stackB: (b) => [b.x + 16 + (b.w - 24) / 2, b.y + 8, (b.w - 24) / 2, 50],
+    code2: (b) => [b.x + 8, b.y + 8, b.w - 16, 40], stackC: (b) => [b.x + 8, b.y + 62, b.w - 16, 50],
     regs: (b) => [b.x + 12, b.y + 10, 136, 50], tlb: (b) => [b.x + 12, b.y + 70, 80, 40], run: (b) => [b.x + 108, b.y + 70, 40, 40],
-    s1: (b) => [b.x + 8, b.y + 8, 88, 50], s2: (b) => [b.x + 104, b.y + 8, 88, 50], s3: (b) => [b.x + 8, b.y + 66, 184, 46],
+    s1: (b) => [b.x + 8, b.y + 8, (b.w - 24) / 2, 50], s2: (b) => [b.x + 16 + (b.w - 24) / 2, b.y + 8, (b.w - 24) / 2, 50], s3: (b) => [b.x + 8, b.y + 66, b.w - 16, 46],
   };
   const subTop = (F, station, sub, h, dz = 0) => {
     const [x, y, w, d] = SUB[sub](F[station]);
@@ -105,17 +106,23 @@
     const band = p.narrow ? BAND.tall : BAND.wide;
 
     // Mode bands first, so everything else is drawn above them.
-    p.caption({ key: "lbl-user", at: [band.u1 + 8, p.narrow ? band.v1 - 14 : band.user], text: "User mode", anchor: "start", fs: 14, tone: "strong" });
+    p.caption({ key: "lbl-user", at: p.narrow ? [band.u1 + 8, band.v1 - 14] : [band.u2 - 8, band.user], text: "User mode", anchor: p.narrow ? "start" : "end", fs: 14, tone: "strong" });
     if (showKernel) {
-      p.area({ key: "kband", u1: band.u1, v1: band.v1, u2: band.u2, v2: band.v2, label: "Kernel mode", labelEnd: !p.narrow, sig: "kband" });
+      // From step 8 the GPU driver's wire runs down through the band's bottom-right corner, so the
+      // name moves to the band's free top-right corner.
+      const topName = !p.narrow && step >= 7;
+      p.area({ key: "kband", u1: band.u1, v1: band.v1, u2: band.u2, v2: band.v2, label: topName ? undefined : "Kernel mode", labelEnd: !p.narrow, sig: "kband" + topName });
+      if (topName) p.caption({ key: "lbl-kernel", at: [band.u2 - 12, band.v1 + 24], text: "Kernel mode", anchor: "end", fs: 14, tone: "strong" });
       p.line([...S.iso(band.u1, band.v1), 0], [...S.iso(band.u2, band.v1), 0], { key: "kline", sig: "kline" + (step === 1) });
       p.caption({ key: "lbl-hw", at: p.narrow ? [band.u2 - 8, 250] : [band.u1 + 8, 255], text: "Hardware", anchor: p.narrow ? "end" : "start", fs: 14, tone: "strong" });
     }
 
-    drawProcesses(p, c, F, s);
-    if (showKernel) drawKernel(p, c, F, s);
-    drawHardware(p, c, F, s);
-    drawTiles(p, c, F, s);
+    // Wires go under the stations, so a route never runs across a station's name. Callouts, cards
+    // and the time strip are queued and drawn after the stations, on top.
+    const queued = [];
+    const later = new Set(["pill", "card", "gauge", "caption", "rect"]);
+    const real = p;
+    p = new Proxy(real, { get: (t, k) => (later.has(k) ? (...args) => queued.push([k, args]) : typeof t[k] === "function" ? t[k].bind(t) : t[k]) });
 
     const at = {
       stackA: stackOf(F, "A"), code1: subTop(F, "p1", "code1", 10), regs: subTop(F, "cpu", "regs", 16),
@@ -132,7 +139,7 @@
       // The program file is loaded from the SSD into a new process; the CPU then fetches A's instructions.
       p.travel({ path: [at.ssd, [at.ssd[0], at.ssd[1], 160], [at.code1[0], at.code1[1], 160], at.code1], tone: "kv", label: "exec", duration: 1600, keep: false, r: 13 });
       route("w-fetch", [at.code1, at.regs], "flow", "work", 3, 1600);
-      p.card({ key: "card", corner: "tr", title: "Program → process → thread", rows: [["Program", "train.py, a file on the SSD"], ["Process", "address space + threads"], ["train.py", "threads A, B share it", true], ["worker", "thread C, own space"], ["CPUs here", "1 desk, 3 students", "stop"]] });
+      p.card({ key: "card", corner: "tr", title: "Program → process → thread", rows: [["Program", "file on the SSD"], ["train.py", "threads A, B", true], ["worker", "thread C"]] });
       p.pill({ key: "pl-cpu", at: [F.cpu.x, F.cpu.y + F.cpu.d * 0.5, F.cpu.h], dx: -60, dy: 10, anchor: "end", text: ["One desk", "one thread at a time"], tone: "dark", fs: 13 });
       p.gauge({ key: "g-cpu", at: [F.cpu.x + F.cpu.w, F.cpu.y + F.cpu.d, 0], dx: 30, dy: 36, anchor: "start", value: 1, max: 3, text: "1 of 3", label: "threads running", tone: "stop" });
     }
@@ -170,10 +177,10 @@
       const q0 = queueXY(F, 0);
       p.travel({ path: [[q0[0] + 20, q0[1] + 20, F.sched.h + 22], [q0[0] + 20, q0[1] + 20, 150], runAir(F, 150), subTop(F, "cpu", "run", 22)], tone: nextTone, label: s.next, delay: 900, duration: 1200, keep: false, r: 13 });
       p.gauge({ key: "g-cpu", at: [F.cpu.x + F.cpu.w, F.cpu.y + F.cpu.d, 0], dx: 30, dy: 36, anchor: "start", value: 100, label: "CPU busy", tone: "pass" });
-      p.card({ key: "card", corner: "tr", title: io ? "Is the switch worth it?" : "Preempt A", rows: io
-        ? [["SSD read", "≈ 100 µs (illustrative)"], ["Context switch", "≈ 2 µs (illustrative)"], ["Wait ÷ switch", "100 ÷ 2 = 50×", true], ["A meanwhile", "waiting, no CPU", "stop"]]
+      p.card({ key: "card", corner: "tr", title: io ? "Switch vs wait" : "Preempt A", rows: io
+        ? [["SSD read ÷ switch", "100 ÷ 2 = 50× (illustrative)", true], ["A meanwhile", "waiting, no CPU", "stop"]]
         : [["A's slice", "used up"], ["Timer interrupt", "kernel runs"], ["A", "→ back of run queue", "work"], ["Next", s.next + (c.next === "proc" ? " (other process)" : " (same process)"), true]] });
-      p.pill({ key: "pl-desk", at: io ? at.drv : at.sched, dx: io ? 70 : -60, dy: -70, anchor: io ? "start" : "end", text: io ? ["A waits for its book,", s.next + " takes the desk"] : ["A goes back in line,", s.next + " takes the desk"], tone: "dark", fs: 13 });
+      p.pill({ key: "pl-desk", at: io ? at.drv : at.sched, dx: io ? 150 : -60, dy: io ? -50 : -70, anchor: io ? "start" : "end", text: io ? ["A waits for its book,", s.next + " takes the desk"] : ["A goes back in line,", s.next + " takes the desk"], tone: "dark", fs: 13 });
     }
 
     if (step === 4) {
@@ -185,11 +192,10 @@
       p.travel({ path: save, tone: "work", label: "A", duration: 1100, keep: false, r: 12 });
       p.travel({ path: load, tone: TONE[s.next], label: s.next, delay: 1000, duration: 1100, keep: false, r: 12 });
       if (proc) p.travel({ path: [at.s3, [at.s3[0], at.s3[1], 70], at.regs], tone: "kv", label: "PT", delay: 2000, duration: 900, keep: false, r: 12 });
-      const saved = [["Program counter", "where A stopped", true], ["Stack pointer", "top of A's stack"], ["Flags, general regs", "A's live values"], ["FP / vector regs", "A's SIMD state"]];
+      const saved = [["Program counter", "where A stopped", true], ["Stack pointer", "top of A's stack"], ["Other regs", "A's live values"]];
       p.card({ key: "card", corner: "tr", title: "A's bookmark, then " + s.next + "'s", rows: proc
         ? [...saved, ["Page-table root", "→ worker's (CR3 on x86)", "stop"]]
         : [...saved, ["Page tables", "unchanged: shared", "kv"]], sig: "cs" + proc });
-      p.pill({ key: "pl-book", at: at.s1, dx: -40, dy: -80, anchor: "end", text: ["Bookmark", "saved registers"], tone: "dark", fs: 13 });
     }
 
     if (step === 5) {
@@ -216,7 +222,7 @@
       const walk = [stackOf(F, s.run), at.tlb, [at.tlb[0], at.tlb[1], 90], [pt[0], pt[1], 90], pt, at.s3];
       route("w-walk", walk, "kv", "kv", 3, 2200, "walk" + proc);
       p.travel({ path: [stackOf(F, s.run), at.tlb], tone: TONE[s.run], label: "VA", duration: 1000, keep: false, r: 12 });
-      p.card({ key: "card", corner: "tr", title: "Translate 0x403123", rows: [["Page size", "4 KiB = 4096 = 0x1000"], ["Page number", "0x403123 >> 12 = 0x403"], ["Offset", "0x123 (low 12 bits)"], ["TLB miss", "walk the page table", "work"], [proc ? "C (worker)" : "A and B", proc ? "own page table" : "share one page table", proc ? "stop" : true]], sig: "vm" + proc });
+      p.card({ key: "card", corner: "tr", title: "Translate 0x403123", rows: [["4 KiB pages", "page 0x403, offset 0x123"], ["TLB miss", "walk the page table", "work"], [proc ? "C (worker)" : "A and B", proc ? "own page table" : "share one page table", proc ? "stop" : true]], sig: "vm" + proc });
       p.pill({ key: "pl-fault", at: at.s3, dx: -170, dy: 70, anchor: "end", text: ["Not mapped yet", "page fault → kernel"], tone: "stop", fs: 13 });
     }
 
@@ -227,7 +233,7 @@
       route("w-data", data, "kv", "kv", 3, 2200);
       route("w-dma", dma, "flow", "pass", 3, 1800);
       route("w-launch", launch, "flow", "work", 3, 1600);
-      p.card({ key: "card", corner: "tr", title: "One training step", rows: [["Worker C", "read() → waits on SSD", "stop"], ["Main thread A", "launches GPU work"], ["Pinned buffer", "stays in RAM, DMA-ready", true], ["GPU driver", "a kernel module"], ["num_workers=4", "example value"]] });
+      p.card({ key: "card", corner: "tr", title: "One training step", rows: [["Worker C", "read() → waits on SSD", "stop"], ["Main thread A", "launches GPU work"], ["Pinned buffer", "stays in RAM, DMA-ready", true], ["GPU driver", "a kernel module"]] });
       p.gauge({ key: "g-gpu", at: [F.gpu.x + F.gpu.w, F.gpu.y + F.gpu.d * 0.5, F.gpu.h], dx: p.narrow ? 10 : 20, dy: p.narrow ? 70 : 120, anchor: "end", value: 90, label: "GPU busy", tone: "pass" });
     }
 
@@ -235,8 +241,15 @@
       route("w-sys", [at.stackA, at.drv, at.ssd], "flow", "active", 2, 2400);
       route("w-irq", [at.ssd, [at.ssd[0], at.ssd[1], 100], [at.cpu[0], at.cpu[1], 100], at.cpu], "stop", "stop", 2, 2400);
       route("w-dma", [at.s3, [at.s3[0], at.s3[1], 150], [at.gpu[0], at.gpu[1], 150], at.gpu], "flow", "pass", 2, 2400);
-      p.card({ key: "card", corner: "tr", title: "What the OS does", rows: [["Process / thread", "space / stream"], ["System call", "user → kernel → user"], ["Scheduler", "running · ready · waiting"], ["Context switch", "save, load registers", true], ["Interrupt", "device wakes a thread"], ["Virtual memory", "4 KiB pages + TLB"]] });
+      p.card({ key: "card", corner: "tr", title: "What the OS does", rows: [["System call", "user → kernel"], ["Scheduler", "running · ready · waiting"], ["Context switch", "save, load registers", true], ["Interrupt", "device wakes a thread"]] });
     }
+
+    p = real;
+    drawProcesses(p, c, F, s);
+    if (showKernel) drawKernel(p, c, F, s);
+    drawHardware(p, c, F, s);
+    drawTiles(p, c, F, s);
+    for (const [k, args] of queued) p[k](...args);
   }
 
   function drawProcesses(p, c, F, s) {
@@ -322,17 +335,18 @@
   // Time-slice strip for the scheduler step (screen space, under the user row on the right).
   function drawSlices(p, c) {
     const io = c.load !== "cpu";
-    if (p.narrow) drawStrip(p, io, -270, 370, 540);
-    else drawStrip(p, io, 220, 110, 320);
+    if (p.narrow) drawStrip(p, io, -270, 370, 540, 18);
+    else drawStrip(p, io, 130, -215, 400, 30); // the free corner right of the worker process
+
   }
-  function drawStrip(p, io, x0, y0, W) {
+  function drawStrip(p, io, x0, y0, W, H) {
     const seq = io
       ? [["A", 0, 1], ["B", 1, 2], ["C", 2, 3], ["A", 4, 5], ["B", 6, 7], ["C", 7, 8]]
       : [["A", 0, 3], ["B", 3, 6], ["C", 6, 9], ["A", 9, 12]];
     const T = io ? 9 : 12, k = W / T;
     p.caption({ key: "ts-cap", at: [x0, y0 - 10], text: io ? "1 CPU · bursts, then wait" : "1 CPU · full slices", anchor: "start", fs: 13, tone: "strong", sig: "tsc" + io });
-    p.rect({ key: "ts-track", x: x0, y: y0, w: W, h: 18, tone: "track" });
-    seq.forEach(([t, a, b], i) => p.rect({ key: "ts" + i, x: x0 + a * k, y: y0, w: (b - a) * k - 2, h: 18, tone: TONE[t] === "pass" ? "pass" : "work", text: t, fs: 12, sig: "ts" + io + i }));
+    p.rect({ key: "ts-track", x: x0, y: y0, w: W, h: H, tone: "track" });
+    seq.forEach(([t, a, b], i) => p.rect({ key: "ts" + i, x: x0 + a * k, y: y0, w: (b - a) * k - 2, h: H, tone: TONE[t] === "pass" ? "pass" : "work", text: t, fs: 12, sig: "ts" + io + i }));
   }
 
   /* ---------------------------------------------------------------- lesson */
@@ -342,7 +356,7 @@
     id: "os-basics",
     title: "What the operating system does",
     goal: "See how the OS turns one CPU into many running programs: processes and threads, system calls, the scheduler and its run queue, context switches, interrupts and virtual memory, and why each matters for an AI training job.",
-    viewBox: "-560 -340 1120 610",
+    viewBox: "-560 -385 1120 655",
     compactViewBox: "-290 -510 580 910",
     legend: [["train.py threads A, B", "#a87a25"], ["worker thread C", "#2e7556"], ["Kernel", "#2b262a"], ["Memory", "#356283"], ["Interrupt", "#9f2b26"]],
     toggles: [
@@ -432,7 +446,7 @@
         tag: "Recap",
         title: "The OS shares one CPU safely and remembers where every thread stopped",
         copy: "A process is an address space with one or more threads, and a system call is the door a program uses on purpose to enter the kernel (interrupts and page faults enter it too). The scheduler moves threads between running, ready and waiting; a context switch saves and restores registers (plus the page tables when the next thread is in another process); interrupts let devices and timers bring the kernel back. Virtual memory gives each process its own view of RAM in 4 KiB pages, with the TLB keeping translation fast, and the same machinery carries an AI job from its data loader to the GPU driver. Click an object to revisit its step.",
-        note: ["One-line pitch", "Waiting is not computing: the OS parks waiting threads, keeps the CPU busy with ready ones, and restores each thread exactly where it left off."],
+        note: ["One-line pitch", "Waiting is not computing: the OS parks each thread that waits, keeps the CPU busy with ready ones, and restores each thread exactly where it left off."],
       },
     ],
     status: (c) => {
@@ -458,8 +472,8 @@
       const running = [
         who("A"), "A · inside read()", who("A"), who(s.run), "A → " + s.next + " (switching)", who(s.run), who(s.run), "A · main loop", "A, B, C take turns",
       ][step];
-      const queue = step < 2 ? "—" : step === 8 ? "ready threads" : list(s.queue);
-      const waiting = step < 2 ? "—" : step === 8 ? "blocked threads" : s.wait.length ? s.wait.map((t) => t + (step === 7 ? " (dataset read)" : " (SSD read)")).join(", ") : "nobody";
+      const queue = step < 2 ? "not yet" : step === 8 ? "ready threads" : list(s.queue);
+      const waiting = step < 2 ? "not yet" : step === 8 ? "blocked threads" : s.wait.length ? s.wait.map((t) => t + (step === 7 ? " (dataset read)" : " (SSD read)")).join(", ") : "nobody";
       const mode = [
         "user", "user → kernel → user", io ? "user (short bursts)" : "user (full slices)", "kernel, then user", "kernel (switch code)", "kernel (interrupt handler)", "user", "user + kernel driver", "user ↔ kernel",
       ][step];

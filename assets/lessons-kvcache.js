@@ -104,7 +104,7 @@
       dec: n ? { x: 360, y: 360, w: 160, d: 160 } : { x: 480, y: -160, w: 160, d: 160 },
       tower: n ? { x: 400, y: 400 } : { x: 560, y: -40 },
       // Screen-space origin for bar charts (steps 4 and 5).
-      bars: n ? [-250, 430] : [405, 110],
+      bars: n ? [-250, 430] : [430, 160],
       barW: n ? 500 : 300,
     };
   }
@@ -287,11 +287,11 @@
       p.block({ key: "tw-k", x: t.x, y: t.y, w: 40, d: 80, h: 110, tone: "kv", top: "K", fs: 13, sig: "twk" });
       p.block({ key: "tw-v", x: t.x + 40, y: t.y, w: 40, d: 80, h: 110, tone: "pass", top: "V", fs: 13, sig: "twv" });
       p.caption({ key: "c-tok", at: p.narrow ? [70, 560] : [500, 360], text: "one token's K,V", tone: "kv", fs: 13, sig: "ctok" });
-      p.pill({ key: "p-req", at: tileTop(kvFirst), dx: padX(kvFirst), dy: -110, text: ["1 request = " + fmtGB(m.perReq)], tone: "active", fs: 13, sig: sig("preq") });
+      p.pill({ key: "p-req", at: tileTop(kvFirst), dx: p.narrow ? 0 : padX(kvFirst) + 70, dy: -110, text: ["1 request = " + fmtGB(m.perReq)], tone: "active", fs: 13, sig: sig("preq") });
     }
     if (s === 2) {
       [kvFirst, T.wT + T.k - 1, 0].forEach((i, j) => p.flow({ path: [tileTop(i), coreTop], tone: i < T.wT ? "ink" : "kv", count: 2, period: 1100 + j * 150 }));
-      p.pill({ key: "p-read", at: coreTop, dx: p.narrow ? 0 : 300, dy: p.narrow ? -110 : -20, text: ["Every step rereads", "weights + all KV"], tone: "kv", fs: 13, sig: sig("pread") });
+      p.pill({ key: "p-read", at: coreTop, dx: p.narrow ? 0 : 230, dy: p.narrow ? -110 : 150, text: ["Every step rereads", "weights + all KV"], tone: "kv", fs: 13, sig: sig("pread") });
     }
     if (s === 3) {
       const [bx, by] = G.bars, full = G.barW - 20;
@@ -321,7 +321,7 @@
     }
     if (s === 3 || s === 6 || s === 9 || recap) p.flow({ path: [tileTop(kvMid), coreTop], tone: "kv", count: 3, period: 1400 });
     if (s === 6) {
-      p.pill({ key: "p-fp8", at: tileTop(kvMid, 20), dx: padX(kvMid), dy: -150, text: ["FP8: two tokens' KV", "in one BF16 slot"], tone: "kv", fs: 13, sig: sig("pfp8") });
+      p.pill({ key: "p-fp8", at: tileTop(kvMid, 20), dx: padX(kvMid), dy: -200, text: "FP8: two tokens' KV fit one BF16 slot", tone: "kv", fs: 13, sig: sig("pfp8") });
     }
     if (s === 7 || recap) {
       const d = G.dram, sd = G.ssd;
@@ -331,7 +331,7 @@
       p.sprite({ key: "ssd", kind: "storage", ...sd, h: 30, tone: "base", top: "SSD / remote", fs: 12, link: s === 7 ? undefined : 8, sig: "ssd" + recap });
       if (!recap) {
         p.flow({ path: [tileTop(T.wT + T.k - 1, 10), top({ ...d, h: 40 }), top({ ...sd, h: 30 })], tone: "kv", count: 3, period: 2200 });
-        p.pill({ key: "p-off", at: top({ ...d, h: 40 }), dx: p.narrow ? 0 : 60, dy: p.narrow ? 80 : 140, anchor: "middle", text: [v.offload, "idle KV down a tier"], tone: "kv", fs: 13, sig: sig("poff") });
+        p.pill({ key: "p-off", at: top({ ...d, h: 40 }), dx: p.narrow ? 0 : 150, dy: p.narrow ? 80 : 140, anchor: "middle", text: [v.offload, "idle KV down a tier"], tone: "kv", fs: 13, sig: sig("poff") });
       }
     }
     if (s === 8) {
@@ -340,11 +340,11 @@
       p.block({ key: "dec", ...d, h: 24, tone: "kv", label: ["Decode " + v.gpu], fs: 12, sig: "dec" + c.vendor });
       for (let i = 0; i < 9; i += 1) p.block({ key: "dt" + i, x: d.x + 16 + (i % 3) * 48, y: d.y + 16 + Math.floor(i / 3) * 48, z: 24, w: 36, d: 36, h: 12, tone: i === 0 ? "pass" : "kv", sig: "dt" + i });
       p.flow({ path: [coreTop, top({ ...d, h: 24 }, 12)], tone: "kv", count: 3, period: 1500 });
-      p.pill({ key: "p-xfer", at: top({ ...d, h: 24 }, 12), dx: p.narrow ? 0 : 60, dy: p.narrow ? 110 : -120, anchor: p.narrow ? "middle" : "start", text: [v.xfer, "ships the prompt's KV"], tone: "kv", fs: 13, sig: sig("pxfer") });
+      p.pill({ key: "p-xfer", at: top({ ...d, h: 24 }, 12), dx: p.narrow ? 0 : 20, dy: p.narrow ? 110 : 230, anchor: "middle", text: [v.xfer, "ships the prompt's KV"], tone: "kv", fs: 13, sig: sig("pxfer") });
     }
     if (s === 9) {
       p.flow({ path: [[G.people[4][0] + 20, G.people[4][1] + 20, 20], front], tone: "stop", count: 2, period: 2000 });
-      p.pill({ key: "p-wait", at: top({ ...G.sched, h: 34 }), dx: p.narrow ? 120 : -40, dy: p.narrow ? -10 : -110, text: ["KV full: request " + int(m.fp8 + 1), "waits in the queue"], tone: "stop", fs: 13, sig: sig("pwait") });
+      p.pill({ key: "p-wait", at: top({ ...G.sched, h: 34 }), dx: p.narrow ? 120 : -65, dy: p.narrow ? -10 : -118, text: ["KV full: request " + int(m.fp8 + 1), "waits in the queue"], tone: "stop", fs: 13, sig: sig("pwait") });
     }
     if (recap) {
       p.pill({ key: "p-recap", at: tileTop(kvMid), dx: padX(kvMid), dy: -150, text: ["Requests: " + int(m.contig) + " → " + int(m.fp8), "same GPU, same model"], tone: "pass", fs: 13, sig: sig("precap") });
@@ -359,7 +359,7 @@
     id: "kv-cache",
     title: "KV cache engineering: memory per token",
     goal: "Size the KV cache from a real model config, then page, share, compress, offload and schedule it, and watch how many requests one GPU can hold.",
-    viewBox: "-470 -160 1200 600",
+    viewBox: "-462 -160 1320 600",
     compactViewBox: (c) => ([1, 3, 4, 7, 8, 10].includes(c.step) ? "-320 -300 640 920" : "-320 -300 640 740"),
     legend: [["Weights", "#3a3439"], ["KV cache", "#356283"], ["Shared prefix", "#2e7556"], ["Wasted (contiguous)", "#a84028"], ["Runtime headroom", "#a87a25"]],
     toggles: [
@@ -371,7 +371,7 @@
     draw,
     readouts(c) {
       const m = model(c), s = c.step;
-      const conc = s === 0 ? "—"
+      const conc = s === 0 ? "1 request"
         : s === 3 ? int(m.mha) + " MHA → " + int(m.base) + " GQA"
         : s === 4 ? int(m.contig) + " contiguous → " + int(m.base)
         : s === 5 ? int(m.base) + " → " + int(m.shared) + " shared"

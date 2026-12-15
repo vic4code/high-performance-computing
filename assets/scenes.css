@@ -112,6 +112,8 @@
 
 /* Change highlight for objects whose state changed in this step */
 .sa-changed { animation: sa-glow 460ms ease-out; }
+/* A kept item that grows or shrinks between steps scales about its own centre (see settleMotion). */
+.sa-svg [data-key]:not([transform], .sa-new) { transform-box: fill-box; transform-origin: center; }
 .sa-changed.sa-new { transform-box: fill-box; transform-origin: 50% 100%; animation: sa-enter 520ms cubic-bezier(.34,1.4,.64,1) var(--sa-delay, 0ms) both; }
 .sa-measuring .sa-changed { animation: none !important; }
 @keyframes sa-enter { from { opacity: 0; transform: translateY(14px) scale(.96); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
@@ -289,3 +291,8 @@
 .sa-namepill-icon { fill: none; stroke: #24201d; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sa-namepill-text { fill: #2c282a; font-weight: 700; dominant-baseline: central; text-anchor: start; }
 .sa-namepill[data-dim="true"] { opacity: .36; }
+/* Worksheet cards with no free corner: an unnumbered note in the list (title, then the rows). */
+.sa-callouts li.sa-note { display: block; color: var(--quiet); }
+.sa-callouts li.sa-note strong { margin-right: 6px; color: var(--ink); }
+.sa-callouts li.sa-note strong::after { content: ":"; }
+.sa-callouts.sa-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }

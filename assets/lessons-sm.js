@@ -77,7 +77,7 @@
   };
   const LINKS = { parts: 2, states: 3, cycle: 4, regs: 6, tensor: 7 };
   // Free spots around the SM drawing (screen units of the desktop view box) for callouts and meters.
-  const SLOT = { TL1: [-250, -95], TM: [70, -95], BL1: [-240, 330], BL2: [-240, 395], R1: [530, 110], R2: [530, 175], R3: [530, 300], BR: [360, 440] };
+  const SLOT = { TL1: [-280, -80], TM: [70, -80], BL1: [-290, 360], BL2: [-290, 440], R1: [700, -70], R2: [700, 30], R3: [700, 125], RB: [760, 400], BLW: [-210, 445], BR: [360, 440] };
   const put = (at, slot) => {
     const [ax, ay] = S.P(...at);
     const [tx, ty] = SLOT[slot];
@@ -98,8 +98,8 @@
     for (let i = 0; i < 4; i += 1) {
       const y = rowY(i);
       const dim = focusRow !== null && focusRow !== i;
-      // Unit names on the first row; phones show them only in step 2 (the legend covers the colours).
-      const first = i === 0 && (!p.narrow || step === 1);
+      // Unit names on the first row, only in step 2 (later steps: the legend covers the colours).
+      const first = i === 0 && step === 1;
       p.block({ key: "slab" + i, x: 6, y: y - 4, w: 468, d: 68, h: 4, tone: o.slabTone?.(i) ?? "base", dim, sig: ["slab", c.vendor, dim, o.slabTone?.(i)].join("|"), link: LINKS.parts });
       // Pool of resident warps: 8 slots drawn (a partition can hold up to 16, a CDNA pool up to 10).
       p.block({ key: "pool" + i, x: 12, y, z: Z, w: 84, d: 60, h: 4, tone: "base", dim, sig: "pool" + c.vendor + dim, link: link(LINKS.states) });
@@ -112,9 +112,9 @@
       }
       if (!amd) {
         p.block({ key: "sched" + i, x: 102, y, z: Z, w: 72, d: 60, h: 10, tone: "work", dim: dim || o.dimSched, top: first ? "Sched" : null, fs: 13, icon: "gear", link: link(LINKS.cycle) });
-        if (!o.minimal) p.block({ key: "regs" + i, x: 180, y, z: Z, w: 64, d: 60, h: o.regsUp ? 20 : 10, tone: "kv", dim: dim || o.dimRegs, top: first ? v.regTop : null, fs: 13, icon: "memory", link: link(LINKS.regs) });
+        if (!o.minimal) p.block({ key: "regs" + i, x: 180, y, z: Z, w: 64, d: 60, h: o.regsUp ? 20 : 10, tone: "kv", dim: dim || o.dimRegs, top: first && !o.noRegTop ? v.regTop : null, fs: 13, icon: "memory", link: link(LINKS.regs) });
       } else if (!o.minimal) {
-        p.block({ key: "regs" + i, x: 102, y, z: Z, w: 142, d: 60, h: o.regsUp ? 20 : 10, tone: "kv", dim: dim || o.dimRegs, top: first ? v.regTop : null, fs: 13, icon: "memory", link: link(LINKS.regs) });
+        p.block({ key: "regs" + i, x: 102, y, z: Z, w: 142, d: 60, h: o.regsUp ? 20 : 10, tone: "kv", dim: dim || o.dimRegs, top: first && !o.noRegTop ? v.regTop : null, fs: 13, icon: "memory", link: link(LINKS.regs) });
       }
       if (o.regSlices) {
         // Register slices: one per warp's worth of registers (8 KB NVIDIA, 16 KiB AMD at 64 per thread).
@@ -138,7 +138,7 @@
     }
     // Row names along the back-left edge (phones: the copy names the rows instead).
     for (let i = 0; i < 4 && !p.narrow; i += 1) {
-      const [sx, sy] = S.P(kitchen ? -70 : -12, rowY(i) + 30, BASE_H);
+      const [sx, sy] = S.P(kitchen ? -110 : -44, rowY(i) + 30, BASE_H);
       const name = kitchen ? "Station " + (i + 1) : amd ? "SIMD " + i : v.Part + " " + (i + 1);
       p.caption({ key: "rowcap" + i, at: [sx - 6, sy + 5], text: name, fs: 13, anchor: "end", tone: focusRow === i ? "strong" : null, sig: "rc" + name + (focusRow === i) });
     }
@@ -147,10 +147,10 @@
       p.block({ key: "arb", x: 426, y: 12, z: Z, w: 42, d: 276, h: 14, tone: "work", dim: o.dimSched, top: "Issue", fs: 11, icon: "gear", link: link(LINKS.cycle) });
       if (o.minimal) return;
       p.block({ key: "salu", x: 12, y: 300, z: BASE_H, w: 148, d: 48, h: o.sharedOn ? 16 : 10, tone: "ink", dim: o.dimShared, top: "Scalar unit", fs: 12 });
-      p.block({ key: "lds", x: 166, y: 300, z: BASE_H, w: 148, d: 48, h: o.sharedOn ? 16 : 10, tone: "kv", dim: o.dimShared, top: "LDS 64 KB", fs: 12 });
+      p.block({ key: "lds", x: 166, y: 300, z: BASE_H, w: 148, d: 48, h: o.sharedOn ? 16 : 10, tone: "kv", dim: o.dimShared, top: o.noSharedTop ? null : "LDS 64 KB", fs: 12 });
       p.block({ key: "vl1", x: 320, y: 300, z: BASE_H, w: 148, d: 48, h: o.sharedOn ? 16 : 10, tone: "kv", dim: o.dimShared, top: "Vector L1", fs: 12 });
     } else if (!o.minimal) {
-      p.block({ key: "l1", x: 12, y: 300, z: BASE_H, w: 456, d: 48, h: o.sharedOn ? 16 : 10, tone: "kv", dim: o.dimShared, top: "L1 + shared memory · 256 KB", fs: 12 });
+      p.block({ key: "l1", x: 12, y: 300, z: BASE_H, w: 456, d: 48, h: o.sharedOn ? 16 : 10, tone: "kv", dim: o.dimShared, top: o.noSharedTop ? null : "L1 + shared memory · 256 KB", fs: 12 });
     }
   }
 
@@ -168,16 +168,16 @@
       p.wire({ key: "iss" + i, path, state: "flow", sig: "k-iss" + c.vendor });
       p.flow({ path, tone: "active", count: 2, period: 1600 + i * 120 });
     }
-    p.gauge({ key: "g1", ...put(A.pool(0), "TL1"), value: 4, max: 4, text: "4/4", label: "stations open", tone: "pass", sig: "g1k" + c.vendor });
+    p.gauge({ key: "g1", ...whole(p, A.pool(0), "BL1"), value: 4, max: 4, text: "4/4", label: "stations open", tone: "pass", sig: "g1k" + c.vendor });
     p.gauge({ key: "g2", ...whole(p, A.lanes(3), "R3"), value: 1, max: 1, text: String(v.lanesAll), label: "cooks (lanes)", tone: "pass", sig: "g2k" + c.vendor });
-    p.card({ key: "card", corner: "tr", title: amd ? "Kitchen ↔ CU" : "Kitchen ↔ SM", rows: amd
+    p.card({ key: "card", corner: "br", title: amd ? "Kitchen ↔ CU" : "Kitchen ↔ SM", rows: amd
       ? [["Station", "SIMD (16 lanes)"], ["Order ticket", "wavefront (64 threads)"], ["Caller", "issue arbiter, 1 per CU", true], ["Drawer", "VGPRs, 512 KiB / CU"], ["Pantry", "LDS, 64 KB / CU"]]
       : [["Station", "partition (32 lanes)"], ["Order ticket", "warp (32 threads)"], ["Head chef", "warp scheduler, 1 each", true], ["Drawer", "registers, 256 KB / SM"], ["Pantry", "L1 + shared, 256 KB"]], sig: "ck" + c.vendor });
   }
 
   function stepParts(p, c) {
     const v = V[c.vendor], amd = c.vendor === "amd";
-    drawSM(p, c, { focusRow: 0, tokens: 8, tokenTone: () => "weights", lanesOn: (i) => i === 0, sharedOn: true, slabTone: (i) => (i === 0 ? "work" : "base") });
+    drawSM(p, c, { focusRow: 0, tokens: 8, tokenTone: () => "weights", lanesOn: (i) => i === 0, sharedOn: true, noRegTop: true, noSharedTop: true, slabTone: (i) => (i === 0 ? "work" : "base") });
     const path0 = issuePath(0, amd);
     p.wire({ key: "iss0", path: path0, state: "flow", sig: "p-iss" + c.vendor });
     p.flow({ path: path0, tone: "active", count: 3, period: 1400 });
@@ -185,7 +185,7 @@
     p.pill({ key: "p-regs", ...put(A.regs(0, amd), "TM"), text: amd ? ["VGPRs 128 KiB", "512 KiB ÷ 4"] : ["registers 64 KB", "256 KB ÷ 4"], tone: "kv", fs: 13, sig: "pr" + c.vendor });
     p.pill({ key: "p-shared", ...put(A.shared(), "BL1"), text: amd ? ["scalar unit + LDS", "shared by 4 SIMDs"] : ["L1 + shared memory", "shared by all 4"], tone: "dark", fs: 13, sig: "ps" + c.vendor });
     p.gauge({ key: "g1", ...whole(p, A.pool(3), "BL2"), value: v.lanes, max: v.lanesAll, text: v.lanes + "/" + v.lanesAll, label: "lanes in this " + v.part, tone: "work", sig: "g1p" + c.vendor });
-    p.card({ key: "card", corner: "tr", title: amd ? "Per SIMD (CU total ÷ 4)" : "Per partition (SM ÷ 4)", rows: amd
+    p.card({ key: "card", corner: "br", title: amd ? "Per SIMD (CU total ÷ 4)" : "Per partition (SM ÷ 4)", rows: amd
       ? [["Lanes", "64 ÷ 4 = 16"], ["VGPRs", "512 KiB ÷ 4 = 128 KiB", true], ["Wave pool", "up to 10 waves"], ["Shared by all 4", "SALU · 64 KB LDS"], ["Matrix Cores", "4 per CU"]]
       : [["FP32 lanes", "128 ÷ 4 = 32"], ["Tensor Cores", "4 ÷ 4 = 1"], ["Registers", "256 KB ÷ 4 = 64 KB", true], ["Warp slots", "64 ÷ 4 = 16"], ["Shared by all 4", "L1 + shared 256 KB"]], sig: "cp" + c.vendor });
   }
@@ -205,7 +205,7 @@
     p.pill({ key: "p-b", ...whole(p, A.pool(3), "BL1"), text: ["amber: at a barrier", "dashed: empty slot"], tone: "dark", fs: 13, sig: "pb" + n });
     p.gauge({ key: "g1", ...whole(p, A.lanes(3), "R2"), value: k.e, max: k.n, text: k.e + "/" + k.n, label: "eligible", tone: k.e / k.n < 0.3 ? "stop" : "work", sig: "g1s" + n });
     p.gauge({ key: "g2", ...put(A.ldst(1), "R3"), value: k.m, max: k.n, text: k.m + "/" + k.n, label: "on memory", tone: "kv", sig: "g2s" + n });
-    p.card({ key: "card", corner: "tr", title: "Snapshot · " + n + " per pool", rows: [["Resident " + v.warps, "4 × " + n + " = " + k.n], ["Eligible", String(k.e), "pass"], ["Waiting on memory", String(k.m), "kv"], ["At a barrier", String(k.b), "work"], ["Pools with none ready", String(4 - issuing(c)), 4 - issuing(c) ? "stop" : undefined]], sig: "cs" + n + c.vendor });
+    p.card({ key: "card", corner: "br", title: "Snapshot · " + n + " per pool", rows: [["Resident " + v.warps, "4 × " + n + " = " + k.n], ["Eligible", String(k.e), "pass"], ["Waiting on memory", String(k.m), "kv"], ["At a barrier", String(k.b), "work"], ["Pools with none ready", String(4 - issuing(c)), 4 - issuing(c) ? "stop" : undefined]], sig: "cs" + n + c.vendor });
   }
 
   function stepCycle(p, c) {
@@ -222,7 +222,7 @@
       if (!ready(1)) p.pill({ key: "p-skip", ...put(A.lanes(1), "R1"), text: ["partition 2: nothing", "ready, slot skipped"], tone: "stop", fs: 13, sig: "skip" });
       p.gauge({ key: "g1", ...put(A.sched(0, amd), "TL1"), value: used, max: 4, text: used + "/4", label: "issue slots", tone: used === 4 ? "pass" : "stop", sig: "g1c" + used });
       p.gauge({ key: "g2", ...whole(p, A.lanes(3), "R3"), value: used * 32, max: 128, text: used * 32 + "/128", label: "lanes busy", tone: used === 4 ? "pass" : "stop", sig: "g2c" + used });
-      p.card({ key: "card", corner: "tr", title: "One cycle on one SM", rows: [["Schedulers", "4"], ["Issue per scheduler", "1 warp-instruction"], ["Slots used", used + " of 4", used === 4 ? true : "stop"], ["Thread-ops started", used + " × 32 = " + used * 32], ["Peak", "4 × 32 = 128 lanes"]], sig: "cc" + used });
+      p.card({ key: "card", corner: "br", title: "One cycle on one SM", rows: [["Schedulers", "4"], ["Issue per scheduler", "1 warp-instruction"], ["Slots used", used + " of 4", used === 4 ? true : "stop"], ["Thread-ops started", used + " × 32 = " + used * 32], ["Peak", "4 × 32 = 128 lanes"]], sig: "cc" + used });
     } else {
       // Cycle t: the arbiter serves SIMD 0; SIMDs 1-3 are still working through earlier wave64 instructions.
       const busy = (i) => ready(i);
@@ -235,7 +235,7 @@
       if (!busy(1)) p.pill({ key: "p-skip", ...put(A.lanes(1), "R2"), text: ["SIMD 1: nothing", "ready, idles 4 cycles"], tone: "stop", fs: 13, sig: "skipA" });
       p.gauge({ key: "g1", ...put(A.pool(0), "TL1"), value: used, max: 4, text: used + "/4", label: "SIMDs busy", tone: used === 4 ? "pass" : "stop", sig: "g1a" + used });
       p.gauge({ key: "g2", ...whole(p, A.lanes(3), "R3"), value: used * 16, max: 64, text: used * 16 + "/64", label: "lanes busy", tone: used === 4 ? "pass" : "stop", sig: "g2a" + used });
-      p.card({ key: "card", corner: "tr", title: "Four cycles on one CU", rows: [["VALU issues per cycle", "1, round robin"], ["Threads per wave", "64"], ["Cycles per instruction", "64 ÷ 16 = 4"], ["SIMDs kept busy", used + " of 4", used === 4 ? true : "stop"], ["Lanes per cycle", used + " × 16 = " + used * 16]], sig: "ca" + used });
+      p.card({ key: "card", corner: "br", title: "Four cycles on one CU", rows: [["VALU issues per cycle", "1, round robin"], ["Threads per wave", "64"], ["Cycles per instruction", "64 ÷ 16 = 4"], ["SIMDs kept busy", used + " of 4", used === 4 ? true : "stop"], ["Lanes per cycle", used + " × 16 = " + used * 16]], sig: "ca" + used });
     }
   }
 
@@ -258,7 +258,7 @@
     const load = amd ? [[394, 324, 26], [540, 324, 26], [mem.x + 4, mem.y + 44, 34]] : [A.ldst(0), [520, 26, 30], [mem.x + 4, mem.y + 30, 34]];
     p.wire({ key: "load", path: load, state: "kv", sig: "load" + c.vendor });
     p.flow({ path: load, tone: "kv", count: 3, period: 2600 });
-    p.pill({ key: "p-hbm", ...put([mem.x + 40, mem.y + 40, 64], amd ? "R3" : "R1"), text: ["load → L2 / HBM", "hundreds of cycles"], tone: "kv", fs: 13, sig: "hbm" });
+    p.pill({ key: "p-hbm", ...put([mem.x + 40, mem.y + 40, 64], amd ? "R3" : "RB"), text: ["load → L2 / HBM", "hundreds of cycles"], tone: "kv", fs: 13, sig: "hbm" });
     if (ok) {
       const path = issuePath(0, amd);
       p.wire({ key: "iss0", path, state: "flow", sig: "s-iss" });
@@ -268,7 +268,7 @@
     const pct = busyPct(n);
     p.gauge({ key: "g1", ...whole(p, A.pool(3), "BL1"), value: pct, label: "issue slots", tone: pct === 100 ? "pass" : "stop", sig: "g1st" + n });
     p.gauge({ key: "g2", ...whole(p, A.lanes(3), "BL2"), value: ok ? 1 : 0, max: 1, text: ok ? "yes" : "no", label: "ready warp now?", tone: ok ? "pass" : "stop", sig: "g2st" + ok });
-    p.card({ key: "card", corner: "tr", title: "Illustrative: hide the wait", rows: [["Work per warp", BURST + " cycles"], ["Then waits", WAIT + " cycles"], ["Needed per pool", "(" + BURST + " + " + WAIT + ") ÷ " + BURST + " = " + needWarps, true], ["Resident", n + " per pool", n >= needWarps ? "pass" : "stop"], ["Issue slots busy", n + " × " + BURST + " ÷ " + (BURST + WAIT) + " = " + pct + "%"]], sig: "cst" + n + c.vendor });
+    p.card({ key: "card", corner: amd ? "br" : "tr", title: "Illustrative: hide the wait", rows: [["Work per warp", BURST + " cycles"], ["Then waits", WAIT + " cycles"], ["Needed per pool", "(" + BURST + " + " + WAIT + ") ÷ " + BURST + " = " + needWarps, true], ["Resident", n + " per pool", n >= needWarps ? "pass" : "stop"], ["Issue slots busy", n + " × " + BURST + " ÷ " + (BURST + WAIT) + " = " + pct + "%"]], sig: "cst" + n + c.vendor });
   }
 
   function stepBudget(p, c) {
@@ -282,11 +282,11 @@
       p.flow({ path, tone: "kv", count: 2, period: 1500 + i * 100 });
     }
     p.pill({ key: "p-regs", ...put(A.regs(0, amd), "TM"), text: [n + " × " + v.perWarp + " " + v.kb + " = " + n * v.perWarp + " " + v.kb, "of " + v.slice + " " + v.kb + " per " + v.part], tone: "kv", fs: 13, sig: "br" + n + c.vendor });
-    p.pill({ key: "p-shared", ...put(A.shared(), "BL2"), text: amd ? ["LDS 64 KB per CU", "split by workgroup"] : ["shared ≤ 228 KB / SM", "split by thread block"], tone: "dark", fs: 13, sig: "bs" + c.vendor });
-    p.gauge({ key: "g1", ...put(A.pool(0), "TL1"), value: usedPct, label: "register file", tone: usedPct >= 100 ? "stop" : "pass", sig: "g1b" + n + c.vendor });
-    if (!amd) p.gauge({ key: "g2", ...whole(p, A.pool(3), "BL1"), value: 4 * n, max: 64, text: 4 * n + "/64", label: "occupancy", tone: "kv", sig: "g2b" + n });
-    else p.gauge({ key: "g2", ...whole(p, A.pool(3), "BL1"), value: 4 * n, max: 40, text: 4 * n + " / ≤40", label: "waves", tone: "kv", sig: "g2ba" + n });
-    p.card({ key: "card", corner: "tr", title: "Register budget · 64 per thread", rows: amd
+    p.pill({ key: "p-shared", ...put(A.shared(), "BL1"), text: amd ? ["LDS 64 KB per CU", "split by workgroup"] : ["shared ≤ 228 KB / SM", "split by thread block"], tone: "dark", fs: 13, sig: "bs" + c.vendor });
+    p.gauge({ key: "g1", ...whole(p, A.pool(0), "R1"), value: usedPct, label: "register file", tone: usedPct >= 100 ? "stop" : "pass", sig: "g1b" + n + c.vendor });
+    if (!amd) p.gauge({ key: "g2", ...whole(p, A.pool(3), "BL2"), value: 4 * n, max: 64, text: 4 * n + "/64", label: "occupancy", tone: "kv", sig: "g2b" + n });
+    else p.gauge({ key: "g2", ...whole(p, A.pool(3), "BL2"), value: 4 * n, max: 40, text: 4 * n + " / ≤40", label: "waves", tone: "kv", sig: "g2ba" + n });
+    p.card({ key: "card", corner: "br", title: "Register budget · 64 per thread", rows: amd
       ? [["Per wave", "64 × 64 × 4 B = 16 KiB"], ["Per SIMD", "512 ÷ 4 = 128 KiB"], ["Waves that fit", "128 ÷ 16 = 8", true], ["Resident now", n + " / SIMD · " + 4 * n + " / CU", n < 8 ? "work" : "kv"]]
       : [["Per warp", "32 × 64 × 4 B = 8 KB"], ["Per partition", "256 ÷ 4 = 64 KB"], ["Warps that fit", "64 ÷ 8 = 8", true], ["Resident now", n + " / pool · " + 4 * n + " of 64", n < 8 ? "work" : "kv"]], sig: "cb" + n + c.vendor });
   }
@@ -304,8 +304,8 @@
     p.pill({ key: "p-mx", ...put([t[0], t[1], 40], "R1"), text: amd ? ["1 MFMA: 16×4 · 4×16", "+ 16×16 → D"] : ["1 mma_sync: whole warp", "D = A × B + C"], tone: "pass", fs: 13, sig: "pmx" + c.vendor });
     p.pill({ key: "p-regs", ...put(A.regs(0, amd), "TM"), text: amd ? ["A, B, C, D live in", "the wave's VGPRs"] : ["A, B, C fragments", "live in registers"], tone: "kv", fs: 13, sig: "tr" + c.vendor });
     const macs = amd ? 1024 : 4096, plain = amd ? 64 : 32;
-    p.gauge({ key: "g1", ...whole(p, A.pool(3), "BL1"), value: plain, max: macs, text: plain + " vs " + macs.toLocaleString("en-US"), label: "FMAs / issue", tone: "pass", sig: "g1t" + c.vendor });
-    p.card({ key: "card", corner: "tr", title: amd ? "One V_MFMA_F32_16X16X4_F32" : "One FP16 16×16×16 mma", rows: amd
+    p.gauge({ key: "g1", ...whole(p, A.pool(3), "BLW"), value: plain, max: macs, text: plain + " vs " + macs.toLocaleString("en-US"), label: "FMAs / issue", tone: "pass", sig: "g1t" + c.vendor });
+    p.card({ key: "card", corner: "br", title: amd ? "One V_MFMA_F32_16X16X4_F32" : "One FP16 16×16×16 mma", rows: amd
       ? [["Shape", "16 × 16 × 4"], ["Multiply-adds", "16 × 16 × 4 = 1,024", true], ["Plain FMA, 1 wave", "64"], ["Ratio", "1,024 ÷ 64 = 16×"], ["Matrix Cores", "4 per CU · 1,216"]]
       : [["Shape", "16 × 16 × 16"], ["Multiply-adds", "16 × 16 × 16 = 4,096", true], ["Plain FMA, 1 warp", "32"], ["Ratio", "4,096 ÷ 32 = 128×"], ["Tensor Cores", "1 / partition · 528"]], sig: "ct" + c.vendor });
   }
@@ -314,24 +314,24 @@
   function miniUnit(p, c, vendor, x, y) {
     const amd = vendor === "amd", on = c.vendor === vendor;
     const k = "u" + vendor;
-    p.block({ key: k, x, y, z: 0, w: 200, d: 200, h: 14, tone: on ? "base" : "ghost", label: amd ? "MI300X CU" : "H100 SM", fs: 12, sig: k + on, link: { step: 2, set: { vendor } } });
+    p.block({ key: k, x, y, z: 0, w: 200, d: 200, h: 22, tone: on ? "base" : "ghost", label: amd ? "MI300X CU" : "H100 SM", fs: 12, sig: k + on, link: { step: 2, set: { vendor } } });
     for (let i = 0; i < 4; i += 1) {
       const ry = y + 10 + i * 36;
-      if (!amd) p.block({ key: k + "s" + i, x: x + 10, y: ry, z: 14, w: 34, d: 30, h: 8, tone: "work", dim: !on });
-      else p.block({ key: k + "p" + i, x: x + 10, y: ry, z: 14, w: 34, d: 30, h: 4, tone: "base", dim: !on });
-      p.block({ key: k + "l" + i, x: x + 50, y: ry, z: 14, w: amd ? 70 : 104, d: 30, h: 8, tone: "active", dim: !on, link: { step: 2, set: { vendor } } });
-      p.block({ key: k + "m" + i, x: x + (amd ? 126 : 160), y: ry, z: 14, w: amd ? 30 : 30, d: 30, h: 10, tone: "pass", dim: !on });
+      if (!amd) p.block({ key: k + "s" + i, x: x + 10, y: ry, z: 22, w: 34, d: 30, h: 8, tone: "work", dim: !on });
+      else p.block({ key: k + "p" + i, x: x + 10, y: ry, z: 22, w: 34, d: 30, h: 4, tone: "base", dim: !on });
+      p.block({ key: k + "l" + i, x: x + 50, y: ry, z: 22, w: amd ? 70 : 104, d: 30, h: 8, tone: "active", dim: !on, link: { step: 2, set: { vendor } } });
+      p.block({ key: k + "m" + i, x: x + (amd ? 126 : 160), y: ry, z: 22, w: amd ? 30 : 30, d: 30, h: 10, tone: "pass", dim: !on });
     }
     if (amd) {
-      p.block({ key: k + "arb", x: x + 162, y: y + 10, z: 14, w: 28, d: 138, h: 12, tone: "work", dim: !on });
-      p.block({ key: k + "sc", x: x + 10, y: y + 156, z: 14, w: 180, d: 34, h: 8, tone: "ink", dim: !on });
+      p.block({ key: k + "arb", x: x + 162, y: y + 10, z: 22, w: 28, d: 138, h: 12, tone: "work", dim: !on });
+      p.block({ key: k + "sc", x: x + 10, y: y + 156, z: 22, w: 180, d: 34, h: 8, tone: "ink", dim: !on });
     } else {
-      p.block({ key: k + "sh", x: x + 10, y: y + 156, z: 14, w: 180, d: 34, h: 8, tone: "kv", dim: !on });
+      p.block({ key: k + "sh", x: x + 10, y: y + 156, z: 22, w: 180, d: 34, h: 8, tone: "kv", dim: !on });
     }
     if (on) {
       for (let i = 0; i < (amd ? 1 : 4); i += 1) {
         const ry = y + 25 + i * 36;
-        const path = amd ? [[x + 176, ry, 26], [x + 85, ry, 22]] : [[x + 27, ry, 22], [x + 102, ry, 22]];
+        const path = amd ? [[x + 176, ry, 34], [x + 85, ry, 30]] : [[x + 27, ry, 30], [x + 102, ry, 30]];
         p.flow({ path, tone: "active", count: 2, period: 1100 });
       }
     }
@@ -343,11 +343,11 @@
     const near = (at, tx, ty) => { const [ax, ay] = S.P(...at); return { at, dx: tx - ax, dy: ty - ay, anchor: "middle" }; };
     miniUnit(p, c, "nvidia", 0, 0);
     miniUnit(p, c, "amd", cu[0], cu[1]);
-    p.pill({ key: "p-nv", ...near([100, 0, 14], p.narrow ? -150 : -130, -90), text: ["4 schedulers", "4 issues / cycle · 32 lanes"], tone: amd ? "dark" : "active", fs: 13, sig: "pnv" + amd });
-    p.pill({ key: "p-amd", ...near([cu[0] + 200, cu[1] + 100, 14], p.narrow ? 160 : 560, p.narrow ? 470 : 312), text: ["1 arbiter, round robin", "wave64 = 4 × 16 lanes"], tone: amd ? "active" : "dark", fs: 13, sig: "pamd" + amd });
+    p.pill({ key: "p-nv", ...near([100, 0, 22], p.narrow ? -150 : -130, -90), text: ["4 schedulers", "4 issues / cycle · 32 lanes"], tone: amd ? "dark" : "active", fs: 13, sig: "pnv" + amd });
+    p.pill({ key: "p-amd", ...near([cu[0] + 200, cu[1] + 100, 22], p.narrow ? 160 : 560, p.narrow ? 470 : 312), text: ["1 arbiter, round robin", "wave64 = 4 × 16 lanes"], tone: amd ? "active" : "dark", fs: 13, sig: "pamd" + amd });
     const gAt = amd ? [cu[0] + 200, cu[1] + 200, 0] : [200, 200, 0];
     p.gauge({ key: "g1", ...near(gAt, p.narrow ? 150 : amd ? 170 : -120, p.narrow ? (amd ? 500 : 220) : amd ? 322 : 290), value: amd ? 64 : 128, max: 128, text: amd ? "64 / cycle" : "128 / cycle", label: amd ? "CU lanes" : "SM lanes", tone: "pass", sig: "g1x" + amd });
-    p.card({ key: "card", corner: "tr", title: "SM vs CU", rows: [["Warp size", "32 vs 64"], ["Issue", "4 schedulers vs 1 arbiter"], ["Lanes per group", "32 vs 16"], ["Passes per instr.", "1 vs 4 (wave64)", true], ["Uniform work", "uniform path vs SALU"]], sig: "cx" + c.vendor });
+    p.card({ key: "card", corner: "tr", title: "SM vs CU", rows: [["Warp size", "32 vs 64"], ["Issue", "4 schedulers vs 1 arbiter"], ["Passes per instr.", "1 vs 4 (wave64)", true], ["Uniform work", "uniform path vs SALU"]], sig: "cx" + c.vendor });
   }
 
   function stepRecap(p, c) {
@@ -358,19 +358,21 @@
       p.wire({ key: "iss" + i, path, state: "flow", sig: "r-iss" + c.vendor });
       p.flow({ path, tone: "active", count: 2, period: 1300 });
     }
-    p.pill({ key: "p-sched", ...put(A.sched(0, amd), amd ? "R1" : "TL1"), text: amd ? ["1 issue / cycle,", "4 cycles per wave64"] : ["1 ready warp per", "scheduler per cycle"], tone: "work", fs: 13, sig: "rs" + c.vendor });
+    p.pill({ key: "p-sched", ...put(A.sched(0, amd), "RB"), text: amd ? ["1 issue / cycle,", "4 cycles per wave64"] : ["1 ready warp per", "scheduler per cycle"], tone: "work", fs: 13, sig: "rs" + c.vendor });
     p.pill({ key: "p-regs", ...put(A.regs(0, amd), "TM"), text: ["registers stay put:", "free switch, capped pool"], tone: "kv", fs: 13, sig: "rr" + c.vendor });
-    p.pill({ key: "p-mx", ...put(A.tensor(3), "R3"), text: [amd ? "1 MFMA → Matrix Core" : "1 mma → Tensor Core", "a whole tile"], tone: "pass", fs: 13, sig: "rm" + c.vendor });
+    p.pill({ key: "p-mx", ...put(A.tensor(0), "BR"), text: [amd ? "1 MFMA → Matrix Core" : "1 mma → Tensor Core", "a whole tile"], tone: "pass", fs: 13, sig: "rm" + c.vendor });
+    // No "Issue" row: the KEY NUMBER metric already states it, and the shorter card clears the board.
     p.card({ key: "card", corner: "tr", title: v.gpu + " " + v.unit + " in one card", rows: amd
-      ? [["SIMDs × lanes", "4 × 16 = 64"], ["Issue", "1 VALU / cycle, 4 cycles"], ["Wave pools", "4 × up to 10"], ["VGPRs · LDS", "512 KiB · 64 KB"], ["Matrix Cores", "4 per CU", true]]
-      : [["Partitions × lanes", "4 × 32 = 128"], ["Issue", "4 warp-instr. / cycle"], ["Warp slots", "64 per SM"], ["Registers · shared", "256 KB · ≤ 228 KB"], ["Tensor Cores", "1 per partition", true]], sig: "cr" + c.vendor });
+      ? [["SIMDs × lanes", "4 × 16 = 64"], ["Wave pools", "4 × up to 10"], ["VGPRs · LDS", "512 KiB · 64 KB"], ["Matrix Cores", "4 per CU", true]]
+      : [["Partitions × lanes", "4 × 32 = 128"], ["Warp slots", "64 per SM"], ["Regs · shared", "256 KB · ≤ 228 KB"], ["Tensor Cores", "1 per partition", true]], sig: "cr" + c.vendor });
   }
 
   const DRAW = [stepKitchen, stepParts, stepStates, stepCycle, stepStall, stepBudget, stepTensor, stepCompare, stepRecap];
 
   /* ------------------------------------------------------------ lesson */
   const isAmd = (c) => c.vendor === "amd";
-  const mainBox = "-400 -140 1060 610";
+  // Framed 20 units right of centre so the bottom-right card clears the board's right corner.
+  const mainBox = "-480 -130 1520 610";
   const mainCompact = "-330 -50 760 490";
 
   L["gpu-sm"] = {
@@ -522,7 +524,7 @@
       const pool = POOL_STEPS.includes(c.step);
       const focus = ["Symptom: idle lanes", amd ? "4 SIMDs per CU" : "4 partitions per SM", "Warp states", amd ? "One cycle · round robin" : "One issue cycle", "Stall → switch", "Register budget", amd ? "Matrix Core issue" : "Tensor Core issue", "SM vs CU", "Recap"][c.step];
       const key = [
-        "—",
+        v.lanesAll + " lanes per " + v.unit,
         amd ? "16 lanes per SIMD" : "32 lanes per partition",
         `${k.e} of ${k.n} eligible`,
         amd ? used + " of 4 SIMDs busy" : used + " of 4 issue slots",
@@ -532,7 +534,7 @@
         "warp 32 vs wavefront 64",
         amd ? "1 issue × 4 cycles" : "4 issues per cycle",
       ][c.step];
-      const resident = c.step === 0 ? "—" : pool ? `${n} per pool · ${4 * n} per ${v.unit}` : amd ? "≤ 10 per pool · 40 / CU" : "≤ 16 per pool · 64 / SM";
+      const resident = c.step === 0 ? "not yet" : pool ? `${n} per pool · ${4 * n} per ${v.unit}` : amd ? "≤ 10 per pool · 40 / CU" : "≤ 16 per pool · 64 / SM";
       const detail = [
         amd ? "station = SIMD, caller = arbiter" : "station = partition, chef = scheduler",
         amd ? "64 lanes ÷ 4 = 16 per SIMD" : "128 lanes ÷ 4 = 32 per partition",
@@ -573,6 +575,7 @@
 
   Object.assign(window.SystemsAnatomyMeta, {
     "gpu-sm": {
+      hook: "Why would an SM's lanes ever sit idle?",
       minutes: 12, level: "Intermediate",
       metrics: ["Focus", "Key number", "Resident"],
       learn: [
