@@ -156,13 +156,13 @@
           : `${r.units} units pool ${r.pool} GB, so ${r.m.name} ${r.fits ? "fits as " + r.units + " pipeline stages of about " + gb(r.m.weights / r.units) + " each" : "still does not fit"}.`;
         return `Each unit has a ConnectX-7 NIC with two QSFP ports at 200 GbE: two units connect with one cable, more go through a switch. NVIDIA's playbook covers 2–4 units and NVIDIA Sync supports clusters of up to 8 (2026-12-01). 200 GbE is about 25 GB/s, an order of magnitude below the 273 GB/s inside a unit, so pipeline parallelism, which sends one small activation per stage boundary, suits the link better than tensor parallelism, which talks at every layer. ${here} NVIDIA PAIR is different: it spreads separate requests across units and does not pool memory.`;
       },
-      note: ["Inference, not a benchmark", "Pipeline stages run one after another, so at batch 1 linking units adds memory, not decode speed: 405B stays near 273 ÷ 202.5 ≈ 1.3 tok/s (illustrative). The link carries activations, not weights."],
+      note: ["Inference, not a benchmark", "At batch 1 the stages run in turn: linking adds memory, not decode speed. 405B stays near 273 ÷ 202.5 ≈ 1.3 tok/s (illustrative)."],
     },
     {
       name: "Buy?", tag: "Trade-off",
       title: "Good for building and private work, bad for serving crowds",
       copy: "Price: US$3,999 at launch, US$4,699 from February 2026 (NVIDIA cited tight global memory supply) and US$6,950 for the 4 TB Founders Edition (list price at marketplace.nvidia.com, checked 2026-12). A 64 GB DGX Spark with the same GB10 and software, good for about 100B parameters per unit, launched on 2026-10-23 from US$4,999 through OEMs only. Good fits: 70B–200B 4-bit models for development, LoRA and QLoRA fine-tuning, CUDA, NVFP4 or vLLM code that moves unchanged to the data center, data that must stay on site, and MoE agents. Bad fits: high-concurrency serving, fast decode on big dense models, pre-training, and small models (14B or less), where a gaming GPU is usually faster and cheaper.",
-      note: ["Prices change", "List price at marketplace.nvidia.com, checked 2026-12; the date of the move to US$6,950 is not confirmed. The small-model comparison is an inference, not a measurement."],
+      note: ["Prices change", "marketplace.nvidia.com, checked 2026-12; the date of the US$6,950 move is unconfirmed. The small-model point is an inference."],
     },
     {
       name: "Recap", tag: "Recap",
@@ -179,7 +179,7 @@
       case 1: return ["The kitchen", [["Fridge (memory)", "128 GB"], ["Stove (FP4, sparse)", "1 PFLOP"], ["Stove (FP4, dense)", "not published"], ["Corridor", "273 GB/s", "stop"]]];
       case 2: return ["GB10 Superchip", [["CPU", "20 Arm cores"], ["GPU", "Blackwell · 6,144 CUDA"], ["Link", "NVLink-C2C"], ["Memory", "128 GB LPDDR5x"], ["Bus", "256-bit · 273 GB/s", "kv"]]];
       case 3: return ["Weights = params × bytes", [["Model", m.name], ["FP4", m.math], ["Weights", "≈ " + gb(m.weights)], [r.fits ? "128 − " + m.weights : "Short by", r.fits ? "= " + gb(r.left) + " left" : gb(-r.left), r.fits ? "pass" : "stop"]]];
-      case 4: return ["Decode ceiling, batch 1", [["Read per token", r.fits ? gb(m.read) : "does not fit"], ["Bandwidth", "273 GB/s"], ["Ceiling", r.fits ? "≈ " + tok(r.ceiling) + " tok/s" : "—", r.fits ? "kv" : "stop"], ["MoE GPT-OSS-120B", "2.7 GB → ≈ 101"]]];
+      case 4: return ["Decode ceiling, batch 1", [["Read per token", r.fits ? gb(m.read) : "does not fit"], ["Bandwidth", "273 GB/s"], ["Ceiling", r.fits ? "≈ " + tok(r.ceiling) + " tok/s" : "none (does not fit)", r.fits ? "kv" : "stop"], ["MoE GPT-OSS-120B", "2.7 GB → ≈ 101"]]];
       case 5: return ["Prefill vs peak", [["Llama 3.1 8B prefill", "10,257 tok/s"], ["× 2 × 8B FLOP", "≈ 164 TFLOP/s"], ["÷ 1 PFLOP sparse", "≈ 16%", "work"]]];
       case 6: return ["Link arithmetic", [["Inside a unit", "273 GB/s"], ["ConnectX-7 200 GbE", "≈ 25 GB/s", "stop"], ["Units · pooled", r.units + " · " + r.pool + " GB"], [m.name, r.fits ? (r.units > 1 ? "≈ " + gb(m.weights / r.units) + " per unit" : "fits on one") : "does not fit", r.fits ? "pass" : "stop"]]];
       case 7: return ["Price history", [["Launch", "US$3,999"], ["From 2026-02", "US$4,699"], ["List price, 2026-12", "US$6,950", "work"], ["64 GB model (OEM)", "from US$4,999"]]];
@@ -189,7 +189,7 @@
 
   // Screen positions (u, v) of each object's footprint centre: wide desktop and portrait phone.
   const SPOS = {
-    wide: { person: [-450, 230], desk: [-290, 190], col: [-30, 210], chip: [260, 140], hall: [280, 60], bars: [-500, -120], barW: 300, crowd: [[-20, 330], [100, 290], [220, 330]] },
+    wide: { person: [-450, 230], desk: [-290, 190], col: [-30, 210], chip: [260, 140], hall: [280, 60], bars: [-500, -120], barW: 300, crowd: [[-20, 250], [100, 210], [220, 250]] },
     narrow: { person: [-190, -150], desk: [20, -130], col: [-110, 230], chip: [130, 330], hall: [90, 290], bars: [-250, -240], barW: 480, crowd: [[-210, 150], [-120, 130], [-200, 250]] },
   };
   const COL_K = 1.25; // column height per GB (128 GB = 160 units)
@@ -214,8 +214,9 @@
     const s = c.step, r = spark(c), m = r.m;
     const Q = p.narrow ? SPOS.narrow : SPOS.wide;
     const sig = (k) => [k, s, c.model, c.units].join("|");
-    const showPerson = s <= 1 || s === 7 || s === 8;
+    // You and your desk box stay on every step except the benchmark and linking boards.
     const showDesk = s !== 5 && s !== 6;
+    const showPerson = showDesk;
     const showCol = s >= 1 && s <= 5 || s === 8;
     const showChip = s >= 1 && s <= 5 || s === 8;
     const recap = s === 8;
@@ -223,7 +224,7 @@
     const person = put(...Q.person, 40, 40);
     const desk = put(...Q.desk, 120, 120);
     // Step 6 moves the memory and the chip right to make room for the benchmark bars.
-    const shift = s === 5 && !p.narrow ? 100 : 0, drop = s === 5 && p.narrow ? 60 : 0;
+    const shift = s === 5 && !p.narrow ? 160 : 0, drop = s === 5 && p.narrow ? 60 : 0;
     const col = put(Q.col[0] + shift, Q.col[1] + drop, 120, 120);
     const chipBox = put(Q.chip[0] + shift * 0.7, Q.chip[1] + drop, 160, 160);
     const deskTop = topOf(desk, 48);
@@ -242,7 +243,7 @@
       p.sprite({ key: "hall", kind: "datahall", ...hall, h: 80, tone: s === 7 ? "pass" : "base", label: "DGX Cloud", fs: 13, sig: "hall" + s });
       quiet(p.wire({ key: "w-hall", path: [deskTop, topOf(hall, 80)], state: s === 7 ? "flow" : "soft", sig: "whall" + s }));
       p.flow({ path: [deskTop, topOf(hall, 80)], tone: "pass", count: 2, period: 2600 });
-      p.pill({ key: "p-same", at: topOf(hall, 80), dx: p.narrow ? 0 : -40, dy: -70, text: s === 0 ? ["Same DGX OS, CUDA,", "NGC containers"] : ["Good fit: build here,", "deploy there unchanged"], tone: "pass", fs: 13, sig: sig("psame") });
+      p.pill({ key: "p-same", at: topOf(hall, 80), dx: p.narrow ? 0 : -40, dy: p.narrow ? -70 : -140, text: s === 0 ? ["Same DGX OS, CUDA,", "NGC containers"] : ["Good fit: build here,", "deploy there unchanged"], tone: "pass", fs: 13, sig: sig("psame") });
     }
     let C = null;
     if (showCol) C = drawColumn(p, col, r, s, recap ? 4 : undefined);
@@ -271,7 +272,7 @@
       if (s === 4) {
         p.flow({ path: [C.wTop, C.side, chipTop], tone: "weights", count: m.moe ? 1 : 4, period: m.moe ? 1300 : 2600 });
         p.gauge({ key: "g-bus", at: chipTop, dx: p.narrow ? 0 : 20, dy: -100, label: "Bus", value: 100, text: "273 GB/s", tone: "stop", sig: sig("gbus") });
-        p.pill({ key: "p-read", at: C.top, dx: p.narrow ? 0 : -110, dy: -40, text: r.fits ? ["Reads " + gb(m.read), "per token"] : ["Does not fit", "on one unit"], tone: r.fits ? "kv" : "stop", fs: 13, sig: sig("pread") });
+        p.pill({ key: "p-read", at: C.top, dx: p.narrow ? 0 : -150, dy: -40, text: r.fits ? ["Reads " + gb(m.read), "per token"] : ["Does not fit", "on one unit"], tone: r.fits ? "kv" : "stop", fs: 13, sig: sig("pread") });
       }
       if (s === 5) p.gauge({ key: "g-peak", at: chipTop, dx: p.narrow ? 0 : 20, dy: -100, label: "Prefill vs sparse peak", value: 16, text: "≈ 16%", tone: "work", sig: "gpeak" });
     }
@@ -313,7 +314,7 @@
         for (let i = 0; i < 3; i += 1) p.flow({ path: [tops[i], swTop, tops[i + 1]], tone: "active", count: 1, period: 2100 + i * 200 });
         p.pill({ key: "p-link", at: swTop, dx: p.narrow ? 0 : 0, dy: -70, text: ["200 GbE switch", "≈ 25 GB/s per unit"], tone: "dark", fs: 13, sig: "plink4" });
       }
-      if (n === 1) p.pill({ key: "p-link", at: tops[0], dx: p.narrow ? 0 : 200, dy: -60, text: r.fits ? ["One unit is enough", "for " + m.name] : ["405B needs", "2 or more units"], tone: r.fits ? "pass" : "stop", fs: 13, sig: sig("plink1") });
+      if (n === 1) p.pill({ key: "p-link", at: tops[0], dx: p.narrow ? 0 : -120, dy: -60, anchor: p.narrow ? undefined : "end", text: r.fits ? ["One unit is enough"] : ["405B needs 2 or more units"], tone: r.fits ? "pass" : "stop", fs: 13, sig: sig("plink1") });
     }
     // Step 8: the bad fit, a crowd of users hitting one box.
     if (s === 7) {
@@ -323,7 +324,7 @@
       quiet(p.wire({ key: "w-crowd", path: [ct, deskTop], state: "stop", sig: "wcrowd" }));
       p.flow({ path: [ct, deskTop], tone: "stop", count: 4, period: 1500 });
       const [cx, cy] = p.narrow ? ct : topOf(crowd[crowd.length - 1], 40);
-      p.pill({ key: "p-bad", at: [cx, cy, 30], dx: p.narrow ? 0 : 180, dy: p.narrow ? 0 : 20, text: ["Bad fit: many users,", "273 GB/s ceiling"], tone: "stop", fs: 13, sig: "pbad" });
+      p.pill({ key: "p-bad", at: [cx, cy, 30], dx: p.narrow ? 0 : 160, dy: p.narrow ? 0 : -20, text: ["Bad fit: many users,", "273 GB/s ceiling"], tone: "stop", fs: 13, sig: "pbad" });
     }
     if (recap) {
       if (C) p.pill({ key: "p-r1", at: C.top, dx: p.narrow ? 0 : -110, dy: -40, text: ["Fit: params × bytes"], tone: "kv", fs: 13, sig: "pr1" });
@@ -351,15 +352,15 @@
     draw: drawSpark,
     readouts(c) {
       const r = spark(c), s = c.step, m = r.m;
-      const fit = s < 3 ? "—" : r.fits ? `Yes · ${gb(m.weights).replace(" GB", "")} of ${r.pool} GB` : `No · needs ${gb(m.weights)}`;
-      const dec = s < 2 ? "—" : s < 4 ? "≤ 273 GB/s ÷ bytes" : r.fits ? `≈ ${tok(r.ceiling)} tok/s` : "— (does not fit)";
-      const left = s === 0 ? "—" : s < 3 ? "128 GB" : r.fits ? `${gb(r.left)} of ${r.pool} GB` : `short by ${gb(-r.left)}`;
-      const measured = s < 5 ? "—" : m.measured ? `${m.measured[0]}: ${m.measured[1]} tok/s` : "not in NVIDIA's table";
+      const fit = s < 3 ? "pick a model (step 4)" : r.fits ? `Yes · ${gb(m.weights).replace(" GB", "")} of ${r.pool} GB` : `No · needs ${gb(m.weights)}`;
+      const dec = s < 4 ? "≤ 273 GB/s ÷ bytes" : r.fits ? `≈ ${tok(r.ceiling)} tok/s` : "— (does not fit)";
+      const left = s < 3 ? "128 GB" : r.fits ? `${gb(r.left)} of ${r.pool} GB` : `short by ${gb(-r.left)}`;
+      const measured = s < 5 ? "in step 6" : m.measured ? `${m.measured[0]}: ${m.measured[1]} tok/s` : "not in NVIDIA's table";
       return [
         ["Fits?", fit, s >= 3 ? (r.fits ? "pass" : "stop") : null],
         ["Decode ceiling", dec],
         ["Memory left", left],
-        ["Model (FP4)", s < 3 ? "—" : `${m.name} · ${m.params} params`],
+        ["Model (FP4)", s < 3 ? "pick in step 4" : `${m.name} · ${m.params} params`],
         ["Units linked", s < 6 ? "1 (linking in step 7)" : `${r.units} · ${r.pool} GB pooled`, "log"],
         ["Measured decode (vendor-reported)", measured],
       ];
@@ -421,7 +422,7 @@
       prefill: "Trainium3", decode: "Trainium3SR", decodeLabel: ["Trainium", "3SR"], decodeWhat: "Trn3 + SRAM-based chip", decodeStatus: "preview, 2026-12-01",
     },
   };
-  const HBM_ROWS = [["nvidia", "Rubin GPU", 288, "19.2 TB/s"], ["amd", "MI455X", 432, "23.3 TB/s"], ["google", "TPU 8i (coming soon)", 288, "bw not listed"], ["aws", "Trainium3", 144, "4.9 TB/s"]];
+  const HBM_ROWS = [["nvidia", "Rubin GPU", 288, "19.2 TB/s"], ["amd", "MI455X", 432, "23.3 TB/s"], ["google", "TPU 8i (soon)", 288, "bw n/a"], ["aws", "Trainium3", 144, "4.9 TB/s"]];
   const FLOP_ROWS = [["nvidia", "Rubin NVL72 · NVFP4 sparse", 3600, "ghost"], ["nvidia", "Rubin NVL72 · NVFP4 dense", 2520, "dense"], ["amd", "Helios · FP4 dense", 2900, "dense"], ["gb300", "GB300 NVL72 · FP4 dense", 1080, "dense"]];
   const TOP5 = [["LineShine · CPU only", 2.198], ["El Capitan", 1.809], ["Frontier", 1.353], ["Aurora", 1.012], ["JUPITER Booster", 1.0]];
   const HW_NAMES = ["Rack", "2026 racks", "HBM", "FLOPS", "Scale-up", "Inference chips", "TOP500", "Desk tier", "Recap"];
@@ -452,7 +453,7 @@
       name: "HBM", tag: "Memory",
       title: "HBM per chip sets how big a model shard and KV cache can be",
       copy: (c) => `Each accelerator sits next to stacks of high-bandwidth memory. In 2026 per-chip capacity ranges from 144 GiB (Trainium3, HBM3e) to 432 GB (MI455X, HBM4), and HBM4 pushes per-chip bandwidth to 19.2 TB/s (Rubin) and 23.3 TB/s (MI455X). ${HW[c.vendor].chip}: ${HW[c.vendor].hbmText}. Capacity decides how many GPUs one model needs; bandwidth decides how fast each decode step can read weights and KV cache.`,
-      note: ["Schematic package", "The drawing shows a die with HBM stacks around it, not the real stack count (MI455X lists 12 stacks). The Google row uses TPU 8i; the TPU lesson covers Ironwood (TPU7x), whose spec page lists 192 GiB of HBM per chip. AMD's MI455X page compares against \"Vera Rubin 288GB · 22.0 TB/s\", while NVIDIA's own page lists 19.2 TB/s; this lesson uses NVIDIA's figure for NVIDIA's part."],
+      note: ["Schematic package", "The stack count is not real (MI455X lists 12 stacks). The Google row is TPU 8i; Ironwood (TPU7x) lists 192 GiB per chip. AMD's page quotes Rubin at 22.0 TB/s; this lesson uses NVIDIA's own 19.2 TB/s."],
     },
     {
       name: "FLOPS", tag: "Read the label",
@@ -462,7 +463,7 @@
     },
     {
       name: "Scale-up", tag: "Interconnect",
-      title: (c) => `Scale-up bandwidth: ${HW[c.vendor].fabric}`,
+      title: (c) => `Scale-up bandwidth: ${HW[c.vendor].fabric.replace(/ (\S+)$/, "\u00a0$1")}`,
       copy: (c) => {
         const t = {
           nvidia: "6th-generation NVLink gives each Rubin GPU 3 TB/s and the rack 216 TB/s (GB300 NVL72: about 1.8 TB/s per GPU, 130 TB/s per rack).",
@@ -487,7 +488,7 @@
         }[c.vendor];
         return `Prefill is compute-bound and decode is bandwidth-bound, so serving software already runs them on separate GPU pools. 2026 hardware does the same: big on-chip SRAM or special decode silicon for token generation, big compute for the prompt. ${t}`;
       },
-      note: ["Same idea, two layers", "Software disaggregation (separate prefill and decode workers) and hardware specialisation (Groq 3 LPX, Trainium3SR, TPU 8i) solve the same mismatch. Rubin CPX, a long-context prefill part, is not on NVIDIA's latest POD product list (unconfirmed)."],
+      note: ["Same idea, two layers", "Software (separate prefill and decode workers) and hardware (Groq 3 LPX, Trainium3SR, TPU 8i) solve the same mismatch. Rubin CPX, a long-context prefill part, is missing from NVIDIA's latest POD list (unconfirmed)."],
     },
     {
       name: "TOP500", tag: "Benchmarks",
@@ -518,7 +519,7 @@
       case 3: return ["Dense vs dense (FP4)", [["Rubin NVL72 sparse", "3,600 PF", "stop"], ["Rubin NVL72 dense", "2,520 PF"], ["Helios dense", "2,900 PF", "pass"], ["Helios ÷ Rubin (dense)", "≈ 1.15×"]]];
       case 4: return ["Scale-up · " + v.fabric, [["Per chip / domain", v.up, "pass"], ["GB300 NVL72", "≈ 1.8 TB/s · 130 TB/s"], ["Scale-out", "much slower", "work"]]];
       case 5: return ["Split by phase", [["Prefill (compute)", v.prefill], ["Decode (bandwidth)", v.decode ?? "same GPUs", v.decode ? "kv" : "work"], ["What", v.decodeWhat], ...(v.decodeStatus ? [["Status", v.decodeStatus]] : [])]];
-      case 6: return ["TOP500 · Nov 2026", [["#1 LineShine", "2.198 EF FP64", "work"], ["Processors", "304-core LX2 CPUs"], ["Benchmark", "HPL = FP64"], ["Not comparable to", "FP4 rack ratings", "stop"]]];
+      case 6: return ["TOP500 · Nov 2026", [["#1 LineShine", "2.198 EF FP64", "work"], ["Processors", "304-core LX2 CPUs"], ["Benchmark", "HPL (FP64)"], ["FP4 rack ratings", "not comparable", "stop"]]];
       case 7: return ["Desk tier memory", [["DGX Station", "748 GB · 7.1 TB/s GPU", "pass"], ["Mac Studio M5 Ultra", "512 GB · 1.2 TB/s"], ["Strix Halo", "128 GB · 256 GB/s"], ["DGX Spark", "128 GB · 273 GB/s"]]];
       default: return ["Takeaways", [["Unit of compute", "rack / pod"], ["Per chip", "HBM GB · TB/s", "kv"], ["FLOPS", "dense vs dense", "stop"], ["Inference chips", "hardware P/D", "pass"], ["TOP500", "FP64 ≠ FP4"]]];
     }
@@ -532,7 +533,7 @@
   }
 
   const HPOS = {
-    wide: { person: [-460, 220], main: [-120, 160], old: [-330, 180], next: [80, 160], bars: [40, -60], barW: 400, pkg: [-260, 150], sw: [-20, 30], boards: [[-320, 70], [280, 70], [-180, 230], [140, 230]], pre: [-260, 170], dec: [100, 170], users: [[300, 230], [350, 200], [350, 260]], hall: [-260, 150], desk: [[-360, 170], [-150, 190], [40, 190], [230, 190]] },
+    wide: { person: [-460, 220], main: [-120, 160], old: [-330, 180], next: [80, 160], bars: [40, -60], barW: 400, hbmBars: [0, -80], flopBars: [-60, -60], pkg: [-260, 150], sw: [-20, 30], boards: [[-320, 70], [280, 70], [-180, 230], [140, 230]], pre: [-260, 170], dec: [100, 170], users: [[300, 230], [350, 200], [350, 260]], hall: [-260, 150], desk: [[-380, 170], [-150, 190], [100, 190], [440, 190]] },
     narrow: { person: [-190, 120], main: [40, 120], old: [-150, 20], next: [60, 220], bars: [-250, 190], barW: 470, pkg: [0, -40], sw: [0, 140], boards: [[-130, -40], [130, -40], [-130, 330], [130, 330]], pre: [-80, 40], dec: [80, 300], users: [[-120, 430], [-60, 460], [-180, 460]], hall: [0, -60], desk: [[-120, -80], [120, -80], [-120, 260], [120, 260]] },
   };
 
@@ -549,7 +550,7 @@
       p.sprite({ key: "you", kind: "person", ...person, tone: "kv", sig: "person" });
       const t = topOf(rk, 220);
       p.sprite({ key: "rack-gb300", kind: "rack", ...rk, h: 220, tone: "active", state: "busy", label: "GB300 NVL72", fs: 13, sig: "gb300a" });
-      p.pill({ key: "p-dom", at: t, dx: p.narrow ? 0 : 150, dy: -10, text: ["72 GPUs, one", "NVLink domain"], tone: "active", fs: 13, sig: "pdom" });
+      p.pill({ key: "p-dom", at: t, dx: p.narrow ? 0 : -150, dy: -10, anchor: p.narrow ? undefined : "end", text: ["72 GPUs, one", "NVLink domain"], tone: "active", fs: 13, sig: "pdom" });
     }
     if (s === 1) {
       const old = box(Q.old, 80, 80);
@@ -557,7 +558,7 @@
       p.sprite({ key: "rack-gb300", kind: "rack", ...old, h: 150, tone: "base", dim: true, state: "idle", label: "GB300", fs: 13, sig: "gb300dim" });
       const t = drawVendorSystem(p, "sys", nb, v, { tone: "active", label: v.tag, sig: sig("sys") });
       quiet(p.wire({ key: "w-gen", path: [topOf(old, 150), t], state: "soft", sig: "wgen" }));
-      p.pill({ key: "p-sys", at: t, dx: p.narrow ? 0 : 120, dy: -40, text: [v.chips, v.status.split(";")[0].replace(/ \(.*\)/, "")], tone: "active", fs: 13, sig: sig("psys") });
+      p.pill({ key: "p-sys", at: t, dx: p.narrow ? 0 : 120, dy: p.narrow ? -40 : -110, text: [v.chips, v.status.split(";")[0].replace(/ \(.*\)/, "")], tone: "active", fs: 13, sig: sig("psys") });
     }
     if (s === 2) {
       // A schematic package: die in the middle, HBM stacks around it.
@@ -568,18 +569,19 @@
       const t = topOf(pk, 40);
       p.flow({ path: [[pk.x + 30, pk.y + 60, 54], t], tone: "kv", count: 2, period: 1400 });
       p.flow({ path: [[pk.x + 170, pk.y + 140, 54], t], tone: "kv", count: 2, period: 1600 });
-      const [bx, by] = Q.bars, full = Q.barW;
+      // Bars start far enough left that the longest label fits inside the view box unshifted, so every row lines up.
+      const [bx, by] = Q.hbmBars ?? Q.bars, full = Q.barW;
       HBM_ROWS.forEach(([id, name, cap, bw], i) => {
-        const y = by + i * 62, mine = id === c.vendor;
+        const y = by + i * 60, mine = id === c.vendor;
         p.caption({ key: "hb-l" + i, at: [bx, y - 8], text: name + " · " + cap + " GB · " + bw, fs: 13, anchor: "start", tone: mine ? "kv" : undefined, sig: "hbl" + i + mine });
         p.rect({ key: "hb" + i, x: bx, y, w: full * cap / 432, h: 16, tone: mine ? "kv" : "track", sig: "hb" + i + mine });
       });
     }
     if (s === 3) {
-      const a = box(p.narrow ? [-110, 0] : [-380, 170], 80, 80), b = box(p.narrow ? [110, 0] : [-200, 190], 80, 80);
+      const a = box(p.narrow ? [-110, 0] : [-380, 210], 80, 80), b = box(p.narrow ? [110, 0] : [-200, 230], 80, 80);
       p.sprite({ key: "r-rubin", kind: "rack", ...a, h: 170, tone: c.vendor === "nvidia" ? "active" : "base", state: "busy", label: "Rubin", fs: 13, sig: "rr" + (c.vendor === "nvidia") });
       p.sprite({ key: "r-helios", kind: "rack", ...b, h: 170, tone: c.vendor === "amd" ? "active" : "base", state: "busy", label: "Helios", fs: 13, sig: "rh" + (c.vendor === "amd") });
-      const [bx, by] = Q.bars, full = Q.barW;
+      const [bx, by] = Q.flopBars ?? Q.bars, full = Q.barW;
       FLOP_ROWS.forEach(([id, name, pf, kind], i) => {
         const y = by + i * 62, mine = id === c.vendor;
         p.caption({ key: "fl-l" + i, at: [bx, y - 8], text: name + " · " + int(pf) + " PF", fs: 13, anchor: "start", tone: kind === "ghost" ? "stop" : mine ? "pass" : undefined, sig: "fll" + i + mine });
@@ -591,14 +593,16 @@
       const sw = box(Q.sw, 160, 40);
       const swTop = topOf(sw, 24);
       p.sprite({ key: "sw", kind: "switch", ...sw, h: 24, tone: "pass", state: "busy", label: v.switchName, fs: 12, sig: sig("sw") });
+      // Wires go down before the boards so they never cross a board's label; only the two back boards
+      // carry a name (four identical tags collided; the front tags fell below the view). The per-chip and domain figures are in the card.
+      const tops = Q.boards.map((uv) => topOf(box(uv, 160, 120), 30));
+      tops.forEach((t, i) => quiet(p.wire({ key: "w-bd" + i, path: [t, swTop], state: "flow", width: "wide", sig: "wbd" + i })));
       Q.boards.forEach((uv, i) => {
         const bd = box(uv, 160, 120);
-        const t = topOf(bd, 30);
-        p.sprite({ key: "bd" + i, kind: "gpu-board", ...bd, h: 30, tone: "active", state: "busy", label: v.kind === "datahall" ? "TPU tray" : v.chip, fs: 12, sig: sig("bd" + i) });
-        quiet(p.wire({ key: "w-bd" + i, path: [t, swTop], state: "flow", width: "wide", sig: "wbd" + i }));
-        p.flow({ path: [t, swTop, topOf(box(Q.boards[(i + 1) % 4], 160, 120), 30)], tone: "active", count: 1, period: 2000 + i * 150 });
+        p.sprite({ key: "bd" + i, kind: "gpu-board", ...bd, h: 30, tone: "active", state: "busy", label: i < 2 || p.narrow ? (v.kind === "datahall" ? "TPU tray" : v.chip) : undefined, fs: 12, sig: sig("bd" + i) });
+        p.flow({ path: [tops[i], swTop, tops[(i + 1) % 4]], tone: "active", count: 1, period: 2000 + i * 150 });
       });
-      p.pill({ key: "p-up", at: swTop, dx: 0, dy: p.narrow ? -60 : -90, text: [v.fabric, v.up], tone: "pass", fs: 13, sig: sig("pup") });
+      if (p.narrow) p.pill({ key: "p-up", at: swTop, dx: 0, dy: -60, text: [v.fabric, v.up], tone: "pass", fs: 13, sig: sig("pup") });
     }
     if (s === 5) {
       const pre = box(Q.pre, 120, 120), dec = box(Q.dec, 120, 120);
@@ -618,7 +622,7 @@
     if (s === 6) {
       const hall = box(Q.hall, 240, 160);
       p.sprite({ key: "hall", kind: "datahall", ...hall, h: 90, tone: "work", state: "busy", label: "LineShine", fs: 13, sig: "lineshine" });
-      p.pill({ key: "p-fp64", at: topOf(hall, 90), dx: p.narrow ? 0 : 60, dy: -60, text: ["CPU only · HPL = FP64", "2.198 EF measured"], tone: "dark", fs: 13, sig: "pfp64" });
+      p.pill({ key: "p-fp64", at: topOf(hall, 90), dx: p.narrow ? 0 : 60, dy: p.narrow ? -60 : -130, text: ["CPU only · HPL = FP64", "2.198 EF measured"], tone: "dark", fs: 13, sig: "pfp64" });
       const [bx, by] = p.narrow ? [-250, 170] : [80, -50], full = p.narrow ? 470 : 380;
       TOP5.forEach(([name, ef], i) => {
         const y = by + i * 58;
@@ -631,13 +635,13 @@
       items.forEach(([key, kind, w, d, h, label, tbs, text], i) => {
         const b = box(Q.desk[i], w, d);
         p.sprite({ key, kind, ...b, h, tone: i === 0 ? "pass" : "base", state: "busy", label, fs: i === 0 ? 12 : 13, sig: "desk-" + key });
-        p.gauge({ key: "g-" + key, at: topOf(b, h), dx: 0, dy: i === 0 ? -50 : i === 2 ? -110 : -60, value: Math.max(3, tbs / 7.1 * 100), text, label: "", tone: i === 0 ? "pass" : "kv", sig: "gd" + key });
+        p.gauge({ key: "g-" + key, at: topOf(b, h), dx: 0, dy: i === 0 ? -50 : i === 2 ? -130 : -80, value: Math.max(3, tbs / 7.1 * 100), text, label: "", tone: i === 0 ? "pass" : "kv", sig: "gd" + key });
       });
     }
     if (recap) {
       const main = v.kind === "datahall" ? box(p.narrow ? [0, 40] : [-160, 150], 240, 160) : box(p.narrow ? [-80, 60] : [-180, 160], 120, 120);
-      const t = drawVendorSystem(p, "sys", main, v, { tone: "active", label: v.tag, link: 2, sig: sig("sys") });
-      const dec = box(p.narrow ? [110, 300] : [160, 170], 80, 80);
+      const t = drawVendorSystem(p, "sys", main, v, { h: p.narrow ? 200 : 160, tone: "active", label: v.tag, link: 2, sig: sig("sys") });
+      const dec = box(p.narrow ? [110, 300] : [190, 200], 80, 80);
       p.sprite({ key: "dec", kind: "rack", ...dec, h: 130, tone: v.decode ? "kv" : "ghost", dim: !v.decode, label: v.decode ?? "Same GPUs", fs: 13, link: 6, sig: sig("recdec") });
       quiet(p.wire({ key: "w-pd", path: [t, topOf(dec, 130)], state: v.decode ? "kv" : "soft", sig: sig("rwpd") }));
       p.flow({ path: [t, topOf(dec, 130)], tone: "kv", count: 2, period: 1800 });
@@ -654,7 +658,7 @@
     id: "ai-hardware-2026",
     title: "AI hardware in 2026: racks, HBM4 and inference chips",
     goal: "Compare Vera Rubin, Helios, TPU and Trainium by memory, bandwidth, FLOPS and scale-up domain, read sparse and dense labels correctly, and see why the rack is the new computer.",
-    viewBox: "-520 -250 1040 580",
+    viewBox: "-520 -250 1130 580",
     compactViewBox: "-280 -260 560 740",
     legend: [["Compute", "#a84028"], ["Memory / KV", "#356283"], ["Fabric / switch", "#2e7556"], ["Sparse or not comparable", "#9f2b26"]],
     toggles: [
@@ -699,7 +703,7 @@
   const STAGES = [
     { id: "http", name: "HTTP", rustName: "axum HTTP", py: 1.0, rs: 0.2 },
     { id: "tok", name: "Tokenize", rustName: "tokenizers", py: 1.5, rs: 0.3 },
-    { id: "route", name: "Route", rustName: "router", py: 0.6, rs: 0.1 },
+    { id: "route", name: "Route", rustName: "route", py: 0.6, rs: 0.1 },
     { id: "gram", name: "Grammar", rustName: "llguidance", py: 1.2, rs: 0.2 },
     { id: "stream", name: "Stream", rustName: "stream", py: 1.0, rs: 0.2 },
   ];
@@ -776,7 +780,7 @@
       name: "PyO3", tag: "Bridge",
       title: "PyO3 and maturin: a Python package with a Rust core",
       copy: "PyO3 (0.30.1) turns a Rust function into one Python can import: mark it #[pyfunction] and add it to a #[pymodule]. maturin (1.16.0) builds that crate into an ordinary wheel configured in pyproject.toml, so pip install brings a compiled Rust binary. tokenizers, safetensors, Dynamo, vllm-router and mistral.rs ship this way: Python keeps the friendly API and the extensibility, Rust does the hot loop without the GIL.",
-      note: ["Minimal example", "#[pyfunction] fn count_tokens(text: &str) -> usize { text.split_whitespace().count() } → import fasttok; fasttok.count_tokens(\"hello rust world\") returns 3. PyO3 needs Rust 1.85+ and CPython 3.9+."],
+      note: ["Minimal example", "#[pyfunction] fn count_tokens(text: &str) -> usize { text.split_whitespace() .count() } → import fasttok; fasttok.count_tokens(\"hello rust world\") returns 3. PyO3 needs Rust 1.85+ and CPython 3.9+."],
     },
     {
       name: "tokio", tag: "Concurrency",
@@ -796,17 +800,17 @@
     const s = c.step;
     const row = (st) => { const i = rustImpl(c, st.id); return [st.name + (i === "rs" ? " (Rust)" : " (Python)"), ms(i === "rs" ? st.rs : st.py), i === "rs" ? "pass" : false]; };
     switch (s) {
-      case 0: return ["One request", [["In", "HTTP + prompt text"], ["CPU", "parse, tokenize"], ["GPU", "prefill + decode"], ["Out", "tokens streamed back", "pass"]]];
-      case 1: case 3: case 4: case 5: return ["CPU per request (illustr.)", [...STAGES.map(row), ["Total", ms(m.total), "work"]]];
-      case 2: return ["GIL arithmetic (illustr.)", [["Python per request", ms(m.py)], ["One GIL → max", "≈ " + int(1000 / m.py) + " req/s"], ["Load", int(m.ld.rps) + " req/s"], ["GPU waiting", m.idle + "%", m.idle ? "stop" : "pass"]]];
-      case 6: return ["PyO3 + maturin", [["Rust fn", "#[pyfunction]"], ["Module", "#[pymodule]"], ["Build", "maturin build → wheel"], ["Use", "pip install · import", "pass"]]];
-      case 7: return ["Threads (illustr.)", [["Open connections", int(m.ld.conns)], ["Thread per connection", int(m.ld.conns) + " threads", "stop"], ["tokio workers", String(CORES), "pass"]]];
-      default: return ["Takeaways", [["Rust", "tokenize · route · stream", "pass"], ["Rust libs", "tokenizers · llguidance"], ["Bridge", "PyO3 + maturin"], ["Async", "tokio + axum"], ["GPU kernels", "CUDA · Triton · tile DSLs", "kv"]]];
+      case 0: return ["One request", [["CPU", "parse, tokenize"], ["GPU", "prefill + decode"], ["Out", "tokens streamed back", "pass"]]];
+      case 1: case 3: case 4: case 5: return ["CPU per request", [["Python", ms(m.py)], ["Rust", m.rs ? ms(m.rs) : "nothing yet"], ["Total", ms(m.total), "work"]]];
+      case 2: return ["GIL arithmetic", [["Python / request", ms(m.py)], ["One GIL → max", "≈ " + int(1000 / m.py) + " req/s"], ["GPU waiting", m.idle + "%", m.idle ? "stop" : "pass"]]];
+      case 6: return ["PyO3 + maturin", [["Rust fn", "#[pyfunction]"], ["Build", "maturin → wheel"], ["Use", "pip install · import", "pass"]]];
+      case 7: return ["Threads (illustr.)", [["Connections", int(m.ld.conns)], ["Thread each", int(m.ld.conns) + " threads", "stop"], ["tokio workers", String(CORES), "pass"]]];
+      default: return ["Takeaways", [["Rust", "tokenize · route · stream", "pass"], ["Via", "PyO3 · maturin · tokio"], ["GPU", "CUDA · Triton · tile DSLs", "kv"]]];
     }
   }
 
   const RPOS = {
-    wide: { person: [-460, 110], fe: [-250, 60], router: [10, 30], gpu: [270, 60], gpus: [[300, -80], [320, 100]], stages: [[-320, 240], [-160, 240], [0, 240], [160, 240], [330, 290]], disk: [470, 180], lanes: [-500, -200], laneW: 300, tokio: [-200, 210], wheel: [-330, -120], crowd: [[-470, 40], [-470, 140], [-420, 220]] },
+    wide: { person: [-480, 150], fe: [-230, 60], router: [60, 0], gpu: [270, 60], gpus: [[310, -100], [320, 100]], stages: [[-320, 260], [-160, 260], [0, 260], [160, 260], [330, 290]], disk: [450, 140], lanes: [-500, -210], laneW: 380, tokio: [-330, 215], wheel: [80, 245], crowd: [[-490, 80], [-405, 155], [-490, 230]] },
     narrow: { person: [-190, -130], fe: [30, -110], router: [0, 90], gpu: [40, 120], gpus: [[-110, 240], [130, 240]], stages: [[-170, 380], [0, 380], [170, 380], [-90, 480], [90, 480]], disk: [180, 30], lanes: [-250, 560], laneW: 300, tokio: [-250, 400], wheel: [-40, 480], crowd: [[-200, -200], [-230, -110], [-160, -60]] },
   };
 
@@ -819,63 +823,71 @@
 
     const person = put(...Q.person, 40, 40);
     const fe = put(...Q.fe, 120, 120);
-    const feTop = topOf(fe, 60);
+    const feTop = topOf(fe, 50);
     const pTop = topOf(person, 44);
-    if (s !== 7) p.sprite({ key: "user", kind: "person", ...person, label: s === 6 && !p.narrow ? null : "User", tone: "kv", sig: "user" });
-    else Q.crowd.forEach(([u, v], i) => p.sprite({ key: "conn" + i, kind: "person", ...put(u, v, 40, 40), tone: "kv", state: "busy", sig: "conn" + i }));
-
-    const feLabel = rustFe ? "Rust frontend" : "Py frontend";
-    p.sprite({ key: "fe", kind: "server", ...fe, h: 60, tone: rustFe ? "active" : s >= 1 ? "work" : "base", state: m.idle ? "hot" : "busy", label: feLabel, fs: 13, link: recap ? 5 : undefined, sig: sig("fe") + rustFe });
-
-    // GPU workers: one board, or two behind a router from step 6.
     const routed = s >= 5;
     const boards = routed ? Q.gpus.map((uv) => put(...uv, 160, 120)) : [put(...Q.gpu, 160, 120)];
     const bTops = boards.map((b) => topOf(b, 30));
-    boards.forEach((b, i) => p.sprite({ key: "gpu" + i, kind: "gpu-board", ...b, h: 30, tone: "ink", state: m.idle > 30 ? "idle" : "busy", label: routed ? "GPU " + (i + 1) : "GPU", fs: 13, sig: sig("gpu" + i) }));
-    let hop = feTop;
+    const rt = routed ? put(...Q.router, 120, 120) : null;
+    const rTop = rt ? topOf(rt, 40) : null;
+    const showStages = s >= 1 && s !== 6 && s !== 7;
+    const stageBoxes = showStages ? STAGES.map((st, i) => {
+      const b = put(...Q.stages[i], 80, 80);
+      const focus = (s === 3 && (st.id === "tok" || st.id === "gram")) || (s === 4 && (st.id === "http" || st.id === "stream")) || (s === 5 && st.id === "route");
+      return { st, b, focus, h: focus ? 30 : 20 };
+    }) : [];
+    const tops = stageBoxes.map(({ b, h }) => topOf(b, h));
+    const d = s === 3 ? put(...Q.disk, 80, 80) : null;
+    const wb = s === 6 ? put(...Q.wheel, 160, 80) : null;
+
+    // Every wire goes down before the objects it joins, so no wire crosses a name drawn on top of it.
+    quiet(p.wire({ key: "w-in", path: [pTop, feTop], state: "flow", sig: "win" }));
     if (routed) {
-      const rt = put(...Q.router, 120, 120);
-      const rTop = topOf(rt, 40);
-      const rRust = rustFrontend(c) === "rust";
-      p.sprite({ key: "router", kind: "router", ...rt, h: 40, tone: rRust ? "active" : "work", state: "busy", label: rRust ? "Rust router" : "Py router", fs: 13, link: recap ? 6 : undefined, sig: sig("router") });
       quiet(p.wire({ key: "w-fr", path: [feTop, rTop], state: "flow", sig: "wfr" }));
       bTops.forEach((t, i) => quiet(p.wire({ key: "w-rg" + i, path: [rTop, t], state: i === 0 ? "kv" : "flow", sig: "wrg" + i })));
+    } else quiet(p.wire({ key: "w-fg", path: [feTop, bTops[0]], state: "flow", width: s === 4 ? "wide" : undefined, sig: "wfg" + s }));
+    if (showStages) {
+      quiet(p.wire({ key: "w-stages", path: tops, state: "soft", sig: "wstages" }));
+      quiet(p.wire({ key: "w-fe-st", path: [feTop, tops[0]], state: "soft", sig: "wfest" }));
+    }
+    if (d) quiet(p.wire({ key: "w-disk", path: [topOf(d, 70), bTops[0]], state: "kv", sig: "wdisk" }));
+    if (wb) quiet(p.wire({ key: "w-wheel", path: [topOf(wb, 64), feTop], state: "flow", sig: "wwheel" }));
+
+    if (s !== 7) p.sprite({ key: "user", kind: "person", ...person, label: "User", tone: "kv", sig: "user" });
+    else Q.crowd.forEach(([u, v], i) => p.sprite({ key: "conn" + i, kind: "person", ...put(u, v, 40, 40), label: i === Q.crowd.length - 1 ? "Users" : undefined, tone: "kv", state: "busy", sig: "conn" + i }));
+
+    const feLabel = rustFe ? "Rust frontend" : "Py frontend";
+    p.sprite({ key: "fe", kind: "server", ...fe, h: 50, tone: rustFe ? "active" : s >= 1 ? "work" : "base", state: m.idle ? "hot" : "busy", label: feLabel, fs: 13, link: recap ? 5 : undefined, sig: sig("fe") + rustFe });
+
+    // GPU workers: one board, or two behind a router from step 6.
+    boards.forEach((b, i) => p.sprite({ key: "gpu" + i, kind: "gpu-board", ...b, h: 30, tone: "ink", state: m.idle > 30 ? "idle" : "busy", label: routed ? "GPU " + (i + 1) : "GPU", fs: 13, sig: sig("gpu" + i) }));
+    if (routed) {
+      const rRust = rustFrontend(c) === "rust";
+      p.sprite({ key: "router", kind: "router", ...rt, h: 40, tone: rRust ? "active" : "work", state: "busy", label: rRust ? "Rust router" : "Py router", fs: 13, link: recap ? 6 : undefined, sig: sig("router") });
       p.flow({ path: [pTop, feTop, rTop, bTops[0]], tone: "active", count: 3, period: 2600 });
       p.flow({ path: [bTops[1], rTop, feTop, pTop], tone: "pass", count: 2, period: 2600 });
-      if (s === 5) p.pill({ key: "p-route", at: rTop, dx: p.narrow ? 0 : 0, dy: -80, text: ["Prefix cached here", "→ skip its prefill"], tone: "kv", fs: 13, sig: sig("proute") });
-      hop = rTop;
+      if (s === 5) p.pill({ key: "p-route", at: rTop, dx: p.narrow ? 0 : -30, dy: p.narrow ? -80 : -60, text: ["Prefix cached here", "→ skip its prefill"], tone: "kv", fs: 13, sig: sig("proute") });
     } else {
-      quiet(p.wire({ key: "w-fg", path: [feTop, bTops[0]], state: "flow", width: s === 4 ? "wide" : undefined, sig: "wfg" + s }));
       p.flow({ path: [pTop, feTop, bTops[0]], tone: "active", count: 3, period: 2400 });
       p.flow({ path: [bTops[0], feTop, pTop], tone: "pass", count: 2, period: 2400 });
     }
-    quiet(p.wire({ key: "w-in", path: [pTop, feTop], state: "flow", sig: "win" }));
     if (s === 1) p.pill({ key: "p-kern", at: bTops[0], dx: p.narrow ? 0 : 40, dy: p.narrow ? 60 : -150, text: ["GPU work stays in", "CUDA / Triton kernels"], tone: "kv", fs: 13, sig: "pkern" });
-    if (s === 0) p.pill({ key: "p-req", at: pTop, dx: p.narrow ? 0 : 60, dy: -80, text: ["prompt in,", "tokens out"], tone: "active", fs: 13, sig: "preq" });
-    if (s === 4) p.pill({ key: "p-zmq", at: [(feTop[0] + bTops[0][0]) / 2, (feTop[1] + bTops[0][1]) / 2, 50], dx: 0, dy: -70, text: rustFe ? ["VLLM_USE_RUST_FRONTEND=1", "ZMQ → Python engine"] : ["Python HTTP + streaming", "on the GIL"], tone: rustFe ? "active" : "dark", fs: 13, sig: sig("pzmq") });
+    if (s === 0) p.pill({ key: "p-req", at: pTop, dx: p.narrow ? 0 : 40, dy: p.narrow ? -80 : -130, text: ["prompt in,", "tokens out"], tone: "active", fs: 13, sig: "preq" });
+    if (s === 4) p.pill({ key: "p-zmq", at: [(feTop[0] + bTops[0][0]) / 2, (feTop[1] + bTops[0][1]) / 2, 50], dx: p.narrow ? 0 : 140, dy: p.narrow ? -70 : -130, text: rustFe ? ["VLLM_USE_RUST_FRONTEND=1", "ZMQ → Python engine"] : ["Python HTTP + streaming", "on the GIL"], tone: rustFe ? "active" : "dark", fs: 13, sig: sig("pzmq") });
 
     // GPU waiting gauge.
-    if (s >= 1) p.gauge({ key: "g-idle", at: bTops[0], dx: p.narrow ? 0 : 40, dy: p.narrow ? -60 : -70, label: "GPU waits", value: Math.max(2, m.idle), text: m.idle + "%", tone: m.idle > 30 ? "stop" : m.idle > 0 ? "work" : "pass", sig: sig("gidle") + m.idle });
+    if (s >= 1) p.gauge({ key: "g-idle", at: bTops[0], dx: p.narrow ? 0 : s === 2 ? -120 : 40, dy: p.narrow ? -60 : s === 2 ? -110 : -70, label: "GPU waits", value: Math.max(2, m.idle), text: m.idle + "%", tone: m.idle > 30 ? "stop" : m.idle > 0 ? "work" : "pass", sig: sig("gidle") + m.idle });
 
     // The five CPU chores, from step 2.
-    if (s >= 1 && s !== 6 && s !== 7) {
-      const tops = [];
-      STAGES.forEach((st, i) => {
-        const b = put(...Q.stages[i], 80, 80);
+    if (showStages) {
+      stageBoxes.forEach(({ st, b, focus, h }) => {
         const impl = rustImpl(c, st.id);
-        const focus = (s === 3 && (st.id === "tok" || st.id === "gram")) || (s === 4 && (st.id === "http" || st.id === "stream")) || (s === 5 && st.id === "route");
-        const h = focus ? 30 : 20;
-        tops.push(topOf(b, h));
         p.block({ key: "st-" + st.id, ...b, h, tone: impl === "rs" ? "active" : "work", top: impl === "rs" && s >= 3 ? st.rustName : st.name, fs: 12, sig: "st" + st.id + impl + focus });
       });
-      quiet(p.wire({ key: "w-stages", path: tops, state: "soft", sig: "wstages" }));
       p.flow({ path: tops, tone: "work", count: 3, period: 3000 });
-      quiet(p.wire({ key: "w-fe-st", path: [feTop, tops[0]], state: "soft", sig: "wfest" }));
     }
-    if (s === 3) {
-      const d = put(...Q.disk, 80, 80);
+    if (d) {
       p.sprite({ key: "disk", kind: "storage", ...d, h: 70, tone: "kv", label: "safetensors", fs: 12, sig: "disk" });
-      quiet(p.wire({ key: "w-disk", path: [topOf(d, 70), bTops[0]], state: "kv", sig: "wdisk" }));
       p.flow({ path: [topOf(d, 70), bTops[0]], tone: "kv", count: 2, period: 1800 });
     }
 
@@ -884,28 +896,28 @@
       const [lx, ly] = s === 2 ? Q.lanes : Q.tokio, W = Q.laneW;
       const n = s === 2 ? 4 : CORES;
       for (let i = 0; i < n; i += 1) {
-        const y = ly + i * (s === 2 ? 34 : 14);
+        const y = ly + i * (s === 2 ? 30 : 14);
         const runs = s === 2 ? i === 0 : true;
-        const text = s === 2 ? (i === 0 ? "thread 1 · holds the GIL" : "thread " + (i + 1) + " · waits") : "";
+        const text = s === 2 ? (i === 0 ? "thread 1 · holds GIL" : "thread " + (i + 1) + " · waits") : "";
         p.rect({ key: "lane" + i, x: lx, y, w: s === 2 ? W : W * 0.7, h: s === 2 ? 24 : 9, tone: s === 2 ? (runs ? "active" : "track") : "active", text: text || undefined, fs: 13, sig: "lane" + s + i + runs });
       }
-      p.caption({ key: "lane-cap", at: [lx, ly - 12], text: s === 2 ? "Python threads, one GIL" : CORES + " tokio workers, " + int(m.ld.conns) + " connections", fs: 13, anchor: "start", tone: s === 2 ? "stop" : "pass", sig: sig("lanecap") });
+      p.caption({ key: "lane-cap", at: [lx, ly - (s === 2 ? 22 : 12)], text: s === 2 ? "Python threads, one GIL" : CORES + " tokio workers, " + int(m.ld.conns) + " connections", fs: 13, anchor: "start", tone: s === 2 ? "stop" : "pass", sig: sig("lanecap") });
       if (s === 7) {
         Q.crowd.forEach(([u, v], i) => { const t = topOf(put(u, v, 40, 40), 44); p.flow({ path: [t, feTop], tone: "kv", count: 2, period: 1600 + i * 200 }); });
-        p.caption({ key: "lane-wait", at: [lx + W * 0.7 + 20, ly + 56], text: "waiting connections hold no thread", fs: 13, anchor: "start", tone: "kv", sig: "lanewait" });
+        p.caption({ key: "lane-wait", at: [lx + W * 0.7 + 40, ly + 56], text: "waiting connections hold no thread", fs: 13, anchor: "start", tone: "kv", sig: "lanewait" });
       }
     }
     if (s === 6) {
       // A wheel with a Rust core: abstract boxes, not a real object.
-      const wb = put(...Q.wheel, 160, 80);
-      p.block({ key: "wheel", ...wb, h: 26, tone: "work", label: ["Python wheel"], fs: 13, sig: "wheel" });
-      p.block({ key: "core", x: wb.x + 40, y: wb.y + 12, z: 26, w: 80, d: 56, h: 24, tone: "active", top: "Rust core", fs: 12, sig: "core" });
-      quiet(p.wire({ key: "w-wheel", path: [topOf(wb, 50), feTop], state: "flow", sig: "wwheel" }));
-      p.pill({ key: "p-pyo3", at: topOf(wb, 50), dx: p.narrow ? 0 : 220, dy: -20, text: ["#[pyfunction] → import", "maturin build → pip"], tone: "active", fs: 13, sig: "ppyo3" });
+      // The wheel is tall enough for its name on the front face; the core sits on its back half.
+      p.block({ key: "wheel", ...wb, h: 40, tone: "work", label: ["Python wheel"], fs: 13, sig: "wheel" });
+      p.block({ key: "core", x: wb.x + 40, y: wb.y + 8, z: 40, w: 80, d: 48, h: 24, tone: "active", top: "Rust core", fs: 12, sig: "core" });
     }
 
     const [title, rows] = rustSheet(c, m);
-    const corner = s === 2 ? "tr" : s === 6 ? "bl" : "tl";
+    // Wide screens: the worksheet sits in the free band above the server (top left), or top right
+    // when the GIL lanes or the request callout hold the top left.
+    const corner = s === 2 || s === 0 ? "tr" : "tl";
     p.card({ key: "sheet", title, rows, corner, sig: "sheet" + s + c.load + rustFrontend(c) });
   }
 
@@ -927,11 +939,11 @@
       const s = c.step, m = rustModel(c);
       const rustThreads = rustFrontend(c) === "rust";
       return [
-        ["CPU time / request", s === 0 ? "—" : ms(m.total) + " (illustrative)"],
-        ["GPU idle", s === 0 ? "—" : m.idle + "% waiting on CPU", s === 0 ? null : m.idle > 30 ? "stop" : m.idle > 0 ? null : "pass"],
-        ["Threads", s < 2 ? "—" : rustThreads ? CORES + " tokio workers" : "1 runs Python (GIL)"],
-        ["Python CPU on the GIL", s === 0 ? "—" : ms(m.py)],
-        ["Load (illustrative)", s === 0 ? "—" : `${int(m.ld.rps)} req/s · ${int(m.ld.conns)} connections`],
+        ["CPU time / request", s === 0 ? "not yet" : ms(m.total) + " (illustrative)"],
+        ["GPU idle", s === 0 ? "not yet" : m.idle + "% waiting on CPU", s === 0 ? null : m.idle > 30 ? "stop" : m.idle > 0 ? null : "pass"],
+        ["Threads", s < 2 ? "not yet" : rustThreads ? CORES + " tokio workers" : "1 runs Python (GIL)"],
+        ["Python CPU on the GIL", s === 0 ? "not yet" : ms(m.py)],
+        ["Load (illustrative)", s === 0 ? "not yet" : `${int(m.ld.rps)} req/s · ${int(m.ld.conns)} connections`],
         ["Moved to Rust", s < 3 ? "nothing yet (baseline)" : STAGES.filter((st) => rustImpl(c, st.id) === "rs").map((st) => st.rustName).join(", "), "log"],
       ];
     },

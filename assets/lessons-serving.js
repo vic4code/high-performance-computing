@@ -133,7 +133,7 @@
     }
     return {
       user: put("person", -440, -20), router: put("router", -300, -100), front: put("server", -130, -20, box),
-      sched: put("server", 40, -150, box), queue: put("tray", 130, -10, { w: 120, d: 40, h: 12 }),
+      sched: put("server", 90, -160, box), queue: put("tray", 165, 10, { w: 120, d: 40, h: 12 }),
       gpu: put("gpu-board", 250, 110), kv: put("tray", -20, 170, { w: 160, d: 80, h: 16 }),
     };
   }
@@ -254,8 +254,10 @@
 
     // Gauges: GPU busy always; prefix hit once the cache exists.
     const nar = p.narrow;
+    // The KV notes hang off the block's left corner, so their leaders never cross its "KV blocks" face label.
+    const kvLeft = [G.kv.x, G.kv.y + G.kv.d, 0];
     p.gauge({ key: "g-busy", at: topOf(G.gpu, 4), dx: nar ? 60 : 190, dy: nar ? -110 : 175, label: "GPU busy", value: m.busy, text: m.busy + " %", sig: sig("gb") + m.busy });
-    if (s >= 6) p.gauge({ key: "g-hit", at: topOf(G.kv, 14), dx: nar ? 0 : 40, dy: nar ? 90 : 130, anchor: nar ? "middle" : "start", label: "Prefix hit", value: Math.round(m.hit * 100), text: Math.round(m.hit * 100) + " %", tone: "pass", sig: sig("gh") });
+    if (s >= 6) p.gauge({ key: "g-hit", at: nar ? topOf(G.kv, 14) : kvLeft, dx: nar ? 0 : -40, dy: nar ? 90 : 50, anchor: nar ? "middle" : "end", label: "Prefix hit", value: Math.round(m.hit * 100), text: Math.round(m.hit * 100) + " %", tone: "pass", sig: sig("gh") });
 
     // One callout per step.
     const callout = {
@@ -271,21 +273,23 @@
     }[s];
     if (callout) {
       const [obj, text, t] = callout;
-      // Desktop offsets per object keep callouts out of the worksheet corner (top right).
+      // Desktop offsets per object keep callouts out of the worksheet corner (top right) and off the names.
       const off = nar ? (obj === G.kv ? [0, 90] : [0, -80])
-        : obj === G.kv ? [-230, -125] : obj === G.queue ? [170, -30] : obj === G.gpu ? [0, -110] : obj === G.user ? [30, -100] : [0, -100];
-      p.pill({ key: "p-step", at: topOf(obj, 4), dx: off[0], dy: off[1], text, tone: t, fs: 13, sig: sig("pill") });
+        : obj === G.kv ? [-190, -50] : obj === G.queue ? [270, -5] : obj === G.sched ? [-240, -60] : obj === G.front ? [-60, -140] : obj === G.gpu ? [0, -110] : obj === G.user ? [30, -100] : [0, -100];
+      p.pill({ key: "p-step", at: !nar && obj === G.kv ? kvLeft : topOf(obj, 4), dx: off[0], dy: off[1], text, tone: t, fs: 13, sig: sig("pill") });
     }
 
     const [title, rows] = seSheet(c, m);
-    // Bottom left is the empty part of this floor; top right would cover the scheduler.
-    p.card({ key: "sheet", title, rows, corner: "bl", sig: sig("sheet") });
+    // The wide view box leaves the top right empty; the bottom left holds the KV callouts.
+    p.card({ key: "sheet", title, rows, corner: nar ? "bl" : "tr", sig: sig("sheet") });
   }
 
   // Requests waiting for the scheduler, then prefill slices mixed with decode tokens.
   function drawQueue(p, q, c, m) {
     const s = c.step;
-    p.block({ key: "queue", ...q, tone: "base", label: "Queue", fs: 11, sig: "queue" });
+    p.block({ key: "queue", ...q, tone: "base", sig: "queue" });
+    // The name sits in a pill beside the tray: the low front face cannot hold it next to the wire.
+    p.pill({ key: "queue-l", at: [q.x, q.y + q.d, 0], dx: -10, dy: 30, anchor: "end", text: "Queue", tone: "light", fs: 12, sig: "queue-l" });
     const n = 4;
     for (let i = 0; i < n; i += 1) {
       let tone = "ghost", h = 3;
@@ -318,7 +322,7 @@
     id: "serving-engines",
     title: "Inside a serving engine: vLLM, SGLang, TensorRT-LLM",
     goal: "Follow one request through a modern serving engine and see how batching, paged KV and prefix caching keep the GPU busy and the first token fast.",
-    viewBox: "-520 -270 1040 560",
+    viewBox: "-520 -270 1190 560",
     compactViewBox: "-300 -440 600 860",
     legend: [["Request / step in focus", "#a84028"], ["Control path", "#a87a25"], ["KV cache", "#356283"], ["Reused prefix / output", "#2e7556"]],
     toggles: [
@@ -330,9 +334,9 @@
     draw: seDraw,
     readouts(c) {
       const m = seModel(c), s = c.step;
-      const ttft = s === 0 ? "—" : s === 1 ? "≈ 1 ms so far" : s === 2 ? "≈ 3 ms so far" : s === 3 ? "≈ 23 ms so far" : s <= 5 ? "≈ " + msText(m.ttftCold) : s <= 7 ? "≈ " + msText(m.ttftWarm) : msText(m.ttftNaive) + " → " + msText(m.ttftWarm);
-      const blocks = s < 5 ? "—" : s === 5 ? int(m.blocks) + " × 64 tokens" : s === 6 ? int(m.blocks - m.sharedBlocks) + " new + " + int(m.sharedBlocks) + " reused" : int(m.finalBlocks) + " blocks";
-      const hit = s < 6 ? (s === 5 ? "0 % (cold)" : "—") : Math.round(m.hit * 100) + " %";
+      const ttft = s === 0 ? "starts now" : s === 1 ? "≈ 1 ms so far" : s === 2 ? "≈ 3 ms so far" : s === 3 ? "≈ 23 ms so far" : s <= 5 ? "≈ " + msText(m.ttftCold) : s <= 7 ? "≈ " + msText(m.ttftWarm) : msText(m.ttftNaive) + " → " + msText(m.ttftWarm);
+      const blocks = s < 5 ? "none yet" : s === 5 ? int(m.blocks) + " × 64 tokens" : s === 6 ? int(m.blocks - m.sharedBlocks) + " new + " + int(m.sharedBlocks) + " reused" : int(m.finalBlocks) + " blocks";
+      const hit = s < 6 ? (s === 5 ? "0 % (cold)" : "no cache yet") : Math.round(m.hit * 100) + " %";
       const feature = [
         "naive server · static batches",
         m.e.router,
@@ -429,8 +433,8 @@
       user: put("person", -460, 80), router: put("router", -310, 0), mixed: put("rack", 20, 40),
       pre: put("rack", -90, -60), dec: put("rack", 170, 130), store: put("storage", 400, 190, { h: 80 }),
       pool: put("rack", -440, 20), sw: put("switch", -20, -180),
-      chips: [[-250, 70], [-90, 110], [70, 70], [230, 110], [390, 70]].map(([u, v]) => put("chip", u, v)),
-      tiers: [put("hbm", -420, -130, { w: 80, d: 80, h: 56 }), put("dimm", -230, -60), put("nvme", -50, 10, { w: 80, d: 80, h: 16 }), put("storage", 140, 70, { h: 80 }), put("cloud", 360, 150)],
+      chips: [[-210, 70], [-40, 110], [130, 70], [300, 110], [470, 70]].map(([u, v]) => put("chip", u, v)),
+      tiers: [put("hbm", -420, -130, { w: 80, d: 80, h: 56 }), put("dimm", -230, -60), put("nvme", -50, 10, { w: 80, d: 80, h: 16 }), put("storage", 140, 70, { h: 80 }), put("cloud", 400, 150)],
     };
   }
 
@@ -440,11 +444,11 @@
       case 0: return ["One mixed pool", [["Prefill", "compute-bound"], ["Decode", "bandwidth-bound"], ["Same GPUs", "they take turns"], ["Long prompt arrives", "streams pause", "stop"]]];
       case 1: return ["Two pools", [["Prefill pool", "big matrix math"], ["Decode pool", "big batches"], ["Scale", "each on its own", "pass"], ["New cost", "move the KV", "work"]]];
       case 2: return ["KV hand-off · 64 layers", [["2 × 64 × 8 heads", "× 128 × 1 B (FP8)"], ["Per token", "= 128 KiB"], ["× " + int(t.context) + " tokens", "= " + gib(m.kvFull), "kv"], ["At 50 GB/s", "≈ " + msText(m.reloadMs)]]];
-      case 3: return ["Where to send it", [["Random of " + REPLICAS, pct(m.hitRandom) + " hit", "stop"], ["KV-aware", pct(m.hitAware) + " hit", "pass"], ["KV to move now", gib(m.moved), "kv"], ["Router", m.st.router]]];
+      case 3: return ["Where to send it", [["Random of " + REPLICAS, pct(m.hitRandom) + (c.traffic === "chat" ? " (prompt on all)" : " hit"), "stop"], ["KV-aware", pct(m.hitAware) + (c.traffic === "chat" ? ", same for chat" : " hit"), "pass"], ["KV to move now", gib(m.moved), "kv"], ["Router", m.st.router]]];
       case 4: return ["Wide EP · DeepSeek-V4.1-Flash", [["Routed experts", "384, top-6"], ["Decode GPUs", "32 (DEP32)"], ["Experts per GPU", "384 ÷ 32 = 12", "kv"], ["EPLB balance", "0.35 → 0.94", "pass"]]];
       case 5: return ["Reload or recompute?", [["Session KV", gib(m.kvFull)], ["Reload at 50 GB/s", "≈ " + msText(m.reloadMs), "pass"], ["Recompute at 20K tok/s", "≈ " + msText(m.recomputeMs), "stop"], ["Keep it if", "reload < recompute"]]];
       case 6: return ["Elastic EP · 16 → 20 GB200", [["Restart vLLM", "197 s down", "stop"], ["First Elastic EP", "100 s down"], ["Now, scale up", "0.82 s down", "pass"], ["Now, scale down", "1.96 s down"]]];
-      default: return ["Rack-scale recipe · " + t.name, [["Pools", "prefill + decode"], ["KV moved", gib(m.moved), "kv"], ["Prefix hit", pct(m.hitAware), "pass"], ["Decode", "Wide EP, 12 experts/GPU"], ["Idle KV", "G2 → G4, not deleted"]]];
+      default: return ["Rack-scale recipe · " + t.name, [["Pools", "prefill + decode"], ["KV moved", gib(m.moved), "kv"], ["Prefix hit", pct(m.hitAware), "pass"], ["Decode", "Wide EP"], ["Idle KV", "parked G2 → G4"]]];
     }
   }
 
@@ -538,11 +542,11 @@
       if (s === 3) p.gauge({ key: "g-hit", at: topOf(G.router, 4), dx: nar ? 0 : 160, dy: nar ? 90 : 190, label: "Prefix hit", value: Math.round(m.hitAware * 100), text: pct(m.hitAware), tone: "pass", sig: sig("ghit") });
       const pdMid = [(G.pre.x + G.dec.x) / 2 + 40, (G.pre.y + G.dec.y) / 2 + 40, 120];
       const pill = {
-        0: [topOf(G.mixed, -60), [-190, -40], ["Long prompt arrives:", "every stream pauses"], "stop"],
-        1: [topOf(G.pre, -60), [-190, -20], ["Compute-bound,", "sized for math"], "active"],
-        2: [pdMid, [-30, 170], [gib(m.kvFull) + " of KV", "per " + t.lower + " request"], "kv"],
-        3: [topOf(G.router, 4), [-40, -140], [c.traffic === "agent" ? "Session → its warm worker" : "System prompt warm everywhere", st.router], "work"],
-        7: [topOf(G.user, 0), [80, -130], ["Split · route · spread · tier"], "pass"],
+        0: [topOf(G.mixed, -60), [-120, -150], ["Long prompt arrives:", "every stream pauses"], "stop"],
+        1: [topOf(G.pre, -60), [-260, -20], ["Compute-bound,", "sized for math"], "active"],
+        2: [pdMid, [-120, 230], [gib(m.kvFull) + " of KV", "per " + t.lower + " request"], "kv"],
+        3: [topOf(G.router, 4), [-110, -140], [...(c.traffic === "agent" ? ["Session →", "its warm worker"] : ["System prompt", "warm everywhere"]), st.router], "work"],
+        7: [topOf(G.user, 0), [10, -150], ["Split · route", "spread · tier"], "pass"],
       }[s];
       if (pill) p.pill({ key: "p-step", at: pill[0], dx: nar ? 0 : pill[1][0], dy: nar ? (s === 2 || s === 7 ? 90 : -90) : pill[1][1], text: pill[2], tone: pill[3], fs: 13, sig: sig("pill") });
     }
@@ -584,8 +588,9 @@
       });
       p.flow({ path: pts.slice(0, deepest + 1), tone: "kv", count: 3, period: 2400 });
       p.flow({ path: pts.slice(0, deepest + 1).reverse(), tone: "pass", count: 2, period: 2400 });
-      p.pill({ key: "p-step", at: pts[deepest], dx: nar ? 0 : 0, dy: nar ? 90 : -110, text: c.traffic === "agent" ? ["Idle agent session", "parked, not deleted"] : ["Quiet chat", "drops to DRAM"], tone: "kv", fs: 13, sig: sig("pill") });
-      p.gauge({ key: "g-tier", at: pts[0], dx: nar ? 0 : 40, dy: nar ? -70 : -100, label: "Reload", value: Math.min(100, m.reloadMs / m.recomputeMs * 100), text: msText(m.reloadMs) + " vs " + msText(m.recomputeMs), tone: "pass", sig: sig("gt") });
+      p.pill({ key: "p-step", at: pts[deepest], dx: nar ? 0 : 60, dy: nar ? 90 : -120, text: c.traffic === "agent" ? ["Idle agent session", "parked, not deleted"] : ["Quiet chat", "drops to DRAM"], tone: "kv", fs: 13, sig: sig("pill") });
+      // Desktop: the meter sits on its own in the empty bottom left (no leader), clear of the tier names.
+      p.gauge({ key: "g-tier", at: nar ? pts[0] : [T[0].x + 440, T[0].y + 340, 0], dx: 0, dy: nar ? -70 : 0, label: "Reload", value: Math.min(100, m.reloadMs / m.recomputeMs * 100), text: msText(m.reloadMs) + " vs " + msText(m.recomputeMs), tone: "pass", sig: sig("gt") });
     }
 
     const [title, rows] = dsSheet(c, m);
@@ -596,7 +601,7 @@
     id: "disaggregated-serving",
     title: "Serving at rack scale: P/D split, wide EP and KV tiers",
     goal: "See how prefill and decode pools, a KV-aware router, expert parallelism and a tiered KV cache serve one model across a 72-GPU rack.",
-    viewBox: "-540 -290 1080 600",
+    viewBox: "-540 -290 1280 600",
     compactViewBox: "-300 -460 600 900",
     legend: [["Prompt / prefill", "#a84028"], ["Router", "#a87a25"], ["KV cache moving", "#356283"], ["Tokens back / reused", "#2e7556"]],
     toggles: [
@@ -610,7 +615,7 @@
       const m = dsModel(c), s = c.step;
       const pools = ["1 mixed pool", "prefill + decode", "prefill + decode", "prefill + decode", "decode: 32 GPUs, wide EP", "prefill + decode", "16 → 20 GPUs, live", "P/D + wide EP"][s];
       const moved = s <= 1 ? (s === 0 ? "none (same GPUs)" : "needs a hand-off") : s === 2 ? gib(m.kvFull) + " / request" : gib(m.moved) + " / request";
-      const hit = s < 3 ? "—" : s === 3 ? (c.traffic === "agent" ? pct(m.hitRandom) + " → " + pct(m.hitAware) : pct(m.hitAware)) : pct(m.hitAware);
+      const hit = s < 3 ? "no cache view" : s === 3 ? (c.traffic === "agent" ? pct(m.hitRandom) + " → " + pct(m.hitAware) : pct(m.hitAware)) : pct(m.hitAware);
       return [
         ["Pools", pools, s === 0 ? "stop" : "pass"],
         ["KV moved", moved],
@@ -670,7 +675,7 @@
       trace: "speculative_config = {'method': 'dflash', 'num_speculative_tokens': 4}",
     },
   };
-  const SD_STEPS = ["One at a time", "Guess", "Verify", "Accept", "Drafters", "Trade-off", "In 2026", "Recap"];
+  const SD_STEPS = ["Decode", "Guess", "Verify", "Accept", "Drafters", "Trade-off", "In 2026", "Recap"];
   const B_STAR = 312; // the note's illustrative critical batch (5 PFLOP/s, 8 TB/s, FP8 weights)
 
   function sdModel(c) {
@@ -687,7 +692,7 @@
       strip: put("tray", -20, 110, { w: 320, d: 40, h: 16 }), user: put("person", 80, 290), ghost: put("chip", 120, -300, { w: 120, d: 80, h: 24 }),
     } : {
       drafter: put("chip", -370, 20, { w: 120, d: 80, h: 24 }), target: put("gpu-board", -20, -80), hbm: put("hbm", -290, -170, { w: 80, d: 80, h: 56 }),
-      strip: put("tray", -20, 150, { w: 320, d: 40, h: 16 }), user: put("person", 380, 80), ghost: put("chip", -380, 170, { w: 120, d: 80, h: 24 }),
+      strip: put("tray", -20, 150, { w: 320, d: 40, h: 16 }), user: put("person", 380, 80), ghost: put("chip", -460, 190, { w: 120, d: 80, h: 24 }),
     };
   }
 
@@ -720,7 +725,7 @@
 
   const sdSteps = [
     {
-      name: "One at a time", tag: "Problem",
+      name: "Decode", tag: "Problem",
       title: "Plain decode reads every weight just to write one token",
       copy: () => "Think of a senior editor who must walk to the archive and reread the whole style guide before approving each single word. That is decode: for every new token the GPU streams all the model's weights from HBM, does a little math, and writes one token. The math units mostly wait on memory, so tokens per second is capped by bandwidth, not compute.",
       note: ["Illustrative", "20 ms per token is a teaching number. The note's formula: tokens/s ceiling ≈ memory bandwidth ÷ bytes read per token."],
@@ -777,7 +782,9 @@
     const tgtTop = topOf(G.target, 4), hbmTop = topOf(G.hbm, 2), stripTop = topOf(G.strip, 8), drTop = topOf(G.drafter, 4);
 
     quiet(p.wire({ key: "w-w", path: [hbmTop, tgtTop], state: "flow", width: "wide", sig: "ww" }));
-    quiet(p.wire({ key: "w-s", path: [tgtTop, stripTop], state: s === 2 || s === 3 ? "flow" : "idle", sig: "ws" + (s === 2 || s === 3) }));
+    // The verify wire leaves the board on its right, so it never runs through the "Target model" name.
+    const verPath = nar ? [tgtTop, stripTop] : [tgtTop, [G.target.x + G.target.w + 80, G.target.y, G.target.h + 4], [G.strip.x + G.strip.w - 40, G.strip.y + G.strip.d / 2, G.strip.h + 8]];
+    quiet(p.wire({ key: "w-s", path: verPath, state: s === 2 || s === 3 ? "flow" : "idle", sig: "ws" + (s === 2 || s === 3) }));
     if (draftOn) quiet(p.wire({ key: "w-d", path: [drTop, stripTop], state: s === 1 ? "flow" : "idle", sig: "wd" + (s === 1) }));
     if (draftOn && (c.drafter === "eagle3" || c.drafter === "mtp")) quiet(p.wire({ key: "w-f", path: [tgtTop, drTop], state: "soft", sig: "wf" + c.drafter }));
     if (s >= 3) quiet(p.wire({ key: "w-u", path: [stripTop, topOf(G.user, -24)], state: "flow", sig: "wu" }));
@@ -795,11 +802,11 @@
     // Motion: weights stream in every step; drafts flow to the strip; verified tokens stream to the user.
     p.flow({ path: [hbmTop, tgtTop], tone: "work", count: 3, period: 1400 });
     if (s === 1 || s === 4) p.flow({ path: [drTop, stripTop], tone: "kv", count: K, period: 1600 });
-    if (s === 2) p.flow({ path: [tgtTop, stripTop], tone: "active", count: K + 1, period: 1400 });
+    if (s === 2) p.flow({ path: verPath, tone: "active", count: K + 1, period: 1400 });
     if (s >= 3) p.flow({ path: [stripTop, topOf(G.user, -24)], tone: "pass", count: 3, period: 1800 });
-    if (s === 0) p.flow({ path: [tgtTop, stripTop], tone: "active", count: 1, period: 1800 });
+    if (s === 0) p.flow({ path: verPath, tone: "active", count: 1, period: 1800 });
 
-    p.gauge({ key: "g-tpp", at: tgtTop, dx: nar ? 0 : 170, dy: nar ? -80 : 30, anchor: nar ? "middle" : "start", label: "Tokens per pass", value: s < 3 ? (s === 0 ? 1 : 0) : s === 3 ? m.n + 1 : m.perPass, max: K + 1, text: s === 0 ? "1" : s < 3 ? "—" : s === 3 ? String(m.n + 1) : x1(m.perPass), tone: s === 0 ? "stop" : "pass", sig: sig("gtpp") });
+    p.gauge({ key: "g-tpp", at: tgtTop, dx: nar ? 0 : 170, dy: nar ? -80 : -40, anchor: nar ? "middle" : "start", label: "Tokens per pass", value: s < 3 ? (s === 0 ? 1 : 0) : s === 3 ? m.n + 1 : m.perPass, max: K + 1, text: s === 0 ? "1" : s === 1 ? "not yet" : s === 2 ? "checking" : s === 3 ? String(m.n + 1) : x1(m.perPass), tone: s === 0 ? "stop" : "pass", sig: sig("gtpp") });
 
     const words = (from, to) => DRAFT.slice(from, to).join(" ");
     const pill = {
@@ -821,7 +828,9 @@
   }
 
   function drawStrip(p, t, c, m) {
-    p.block({ key: "strip", ...t, tone: "base", label: "Tokens", fs: 12, link: c.step === 7 ? 4 : undefined, sig: "strip" });
+    p.block({ key: "strip", ...t, tone: "base", link: c.step === 7 ? 4 : undefined, sig: "strip" });
+    // The name sits in a pill under the strip: on the front face the token blocks would hide it.
+    p.pill({ key: "strip-l", at: [t.x + 80, t.y + t.d, 0], dx: 0, dy: 34, text: "Tokens", tone: "light", fs: 12, sig: "strip-l" });
     for (let i = 0; i < 8; i += 1) {
       const st = slotState(c, m, i);
       quiet(p.block({ key: "tk" + i, x: t.x + 6 + i * 39, y: t.y + 6, z: t.h, w: 32, d: 28, h: st.h, tone: st.tone, sig: ["tk", i, st.tone, st.h, st.word].join("|") }));
@@ -844,13 +853,13 @@
     draw: sdDraw,
     readouts(c) {
       const m = sdModel(c), s = c.step;
-      const tpp = s === 0 ? "1" : s < 3 ? "—" : s === 3 ? String(m.n + 1) + " this round" : "≈ " + x1(m.perPass) + " expected";
+      const tpp = s === 0 ? "1" : s === 1 ? "not yet" : s === 2 ? "checking" : s === 3 ? String(m.n + 1) + " this round" : "≈ " + x1(m.perPass) + " expected";
       return [
         ["Tokens per pass", tpp, s >= 3 ? "pass" : s === 0 ? "stop" : null],
-        ["Accepted", s < 3 ? (s === 0 ? "— (no drafts)" : "— (not checked yet)") : s === 3 ? m.n + " of " + K + " drafts" : pct(m.a) + " per guess"],
+        ["Accepted", s < 3 ? (s === 0 ? "none (no drafts)" : "not checked yet") : s === 3 ? m.n + " of " + K + " drafts" : pct(m.a) + " per guess"],
         ["Drafter", s === 0 ? "none" : m.d.name],
         ["Time per token", s < 3 ? "≈ 20 ms" : "≈ " + x1(s === 3 ? 20 / (m.n + 1) : m.tpot) + " ms"],
-        ["Output quality", s >= 3 ? "unchanged (lossless)" : "—"],
+        ["Output quality", s >= 3 ? "unchanged (lossless)" : "not yet"],
         ["Assumptions", `${K} drafts per round, α = ${m.a}, 20 ms base TPOT (illustrative)`, "log"],
       ];
     },

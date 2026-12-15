@@ -182,14 +182,17 @@
   // GPU k sits on a diagonal row; each lane runs through the row's centre line.
   // (Shifted 80 units along x from the first version, which moves the row up and left on screen and
   // leaves room for the name pills above the timeline.)
-  const GPU = (k) => ({ x: 120 * k - 40, y: -40, w: 80, d: 80 });
-  const CX = (k) => 120 * k;
+  // On wide screens the GPU row sits 80 left and 80 forward of the origin, so it shows left of
+  // the corner card; draw() sets the offset before anything is placed.
+  let OX = 0, OY = 0;
+  const GPU = (k) => ({ x: 120 * k - 40 + OX, y: -40 + OY, w: 80, d: 80 });
+  const CX = (k) => 120 * k + OX;
   const LEGEND = [["F forward", "#a84028"], ["B backward / input grad", "#356283"], ["W weight grad", "#302c30"], ["Idle = bubble", "#d9cbbb"], ["Stored activations", "#5d87aa"]];
 
   function gantt(p) {
     return p.narrow
       ? { lx: -130, gx: -44, gw: 560, y0: 296, rh: 44, gap: 16, gauge: 540 }
-      : { lx: -390, gx: -318, gw: 752, y0: 292, rh: 30, gap: 7, gauge: 448 };
+      : { lx: -396, gx: -296, gw: 726, y0: 288, rh: 32, gap: 14, gauge: 446 };
   }
 
   function drawTimeline(p, c) {
@@ -209,22 +212,23 @@
         } else p.rect({ key: "c" + r + "-" + i, x, y, w, h: G.rh, tone: op.kind === "F" ? "active" : op.kind === "W" ? "ink" : "kv", sig });
       });
       const idle = pct(s.idle[r], s.end);
-      p.gauge({ key: "g" + r, at: [G.gauge, y + G.rh / 2], dx: 0, dy: 0, anchor: "start", value: idle, text: idle + "%", label: "idle", tone: idle >= 40 ? "stop" : idle >= 15 ? "work" : "pass" });
+      // A text value, not a gauge: a gauge is taller than one row and pushed the others into markers.
+      p.caption({ key: "g" + r, at: [G.gauge, y + G.rh / 2 + 5], text: "idle " + idle + "%", tone: idle >= 40 ? "stop" : idle >= 15 ? "active" : "pass", fs: 13, anchor: "start", sig: "g" + idle });
     });
     const bottom = G.y0 + PP * (G.rh + G.gap);
     const ex = G.gx + s.end * unit;
     p.rect({ key: "end", x: ex - 1, y: G.y0 - 6, w: 2.5, h: bottom - G.y0 + 4, tone: "ink", sig: "e" + s.end + "/" + frame });
     p.caption({ key: "axis", at: [G.gx, bottom + 20], text: "time →", tone: "muted", fs: 13, anchor: "start" });
-    p.caption({ key: "done", at: [Math.max(ex, G.gx + 200), bottom + 20], text: "done at " + slots(s.end) + " slots", tone: "strong", fs: 13, anchor: "end", sig: "done" + s.end });
+    p.caption({ key: "done", at: [Math.min(G.gx + G.gw, Math.max(ex, G.gx + 16 * p.sz(13))), bottom + 20], text: "done at " + slots(s.end) + " slots", tone: "strong", fs: 13, anchor: "end", sig: "done" + s.end });
   }
 
   function drawRecapBars(p) {
     const G = gantt(p);
     const list = [["GPipe", "gpipe"], ["1F1B", "f1b1"], ["Interleaved", "inter"], ["Zero Bubble", "zb"], ["DualPipe", "dual"]];
-    const rh = p.narrow ? 32 : 24, gap = p.narrow ? 6 : 5;
-    const pad = p.narrow ? 116 : 56, gx = G.gx + pad, gw = G.gw - pad - 140;
+    const rh = p.narrow ? 32 : 26, gap = p.narrow ? 6 : 11;
+    const pad = p.narrow ? 116 : 110, gx = G.gx + pad, gw = G.gw - pad - 140;
     list.forEach(([label, k], i) => {
-      const s = sim(k, 8), idle = pct(s.idle[0], s.end), y = G.y0 + i * (rh + gap);
+      const s = sim(k, 8), idle = pct(s.idle[0], s.end), y = G.y0 - (p.narrow ? 0 : 10) + i * (rh + gap);
       p.caption({ key: "row" + i, at: [G.lx, y + rh / 2 + 5], text: label, tone: "strong", fs: 13, anchor: "start" });
       p.rect({ key: "track" + i, x: gx, y, w: gw, h: rh, tone: "track", sig: "rt" });
       p.rect({ key: "c" + i + "-0", x: gx, y, w: Math.max(4, gw * idle / 30), h: rh, tone: "base", sig: "rb" + idle });
@@ -247,28 +251,28 @@
     const many = Math.min(6, 2 + Math.round(mOf(c) / 2));
     const first = CX(0), last = CX(PP - 1);
     if (dual) {
-      lane(p, "laneDf", first, last, -26, 22, "active", many, 2600);
-      lane(p, "laneUf", last, first, -9, 22, "active", many, 2600);
-      lane(p, "laneUb", first, last, 9, 22, "kv", many, 2900);
-      lane(p, "laneDb", last, first, 26, 22, "kv", many, 2900);
+      lane(p, "laneDf", first, last, OY - 26, 22, "active", many, 2600);
+      lane(p, "laneUf", last, first, OY - 9, 22, "active", many, 2600);
+      lane(p, "laneUb", first, last, OY + 9, 22, "kv", many, 2900);
+      lane(p, "laneDb", last, first, OY + 26, 22, "kv", many, 2900);
     } else {
-      lane(p, "laneDf", first, last, -18, 22, "active", step === 0 ? 1 : many, step === 0 ? 3400 : 2600);
-      lane(p, "laneDb", last, first, 18, 22, "kv", step === 0 ? 1 : many, step === 0 ? 3800 : 2900);
+      lane(p, "laneDf", first, last, OY - 18, 22, "active", step === 0 ? 1 : many, step === 0 ? 3400 : 2600);
+      lane(p, "laneDb", last, first, OY + 18, 22, "kv", step === 0 ? 1 : many, step === 0 ? 3800 : 2900);
     }
     if (inter) {
       // Virtual stage 3 (GPU 3) feeds virtual stage 4 (back on GPU 0): v times the messages.
-      const wrap = [[last, 0, 22], [last, 60, 2], [first, 60, 2], [first, 0, 22]];
+      const wrap = [[last, OY, 22], [last, OY + 60, 2], [first, OY + 60, 2], [first, OY, 22]];
       p.wire({ key: "wrap", path: wrap, state: "flow", width: "wide", sig: "wrap" });
       p.flow({ path: wrap, tone: "active", count: 3, period: 2600 });
     }
     // Micro-batches enter at GPU 0 (and at GPU 3 for DualPipe).
-    p.sprite({ key: "data0", kind: "database", x: -40, y: 80, z: 0, w: 80, d: 80, h: 28, tone: "work", label: "Batch", fs: 13, sig: "d0" + (dual ? "half" : "all"), link: step === 0 ? 2 : undefined });
-    if (dual) p.sprite({ key: "data1", kind: "database", x: 320, y: -160, z: 0, w: 80, d: 80, h: 28, tone: "work", label: "Batch", fs: 13, sig: "d1" });
+    p.sprite({ key: "data0", kind: "database", x: -40 + OX, y: 80 + OY, z: 0, w: 80, d: 80, h: 28, tone: "work", label: "Batch", fs: 13, sig: "d0" + (dual ? "half" : "all"), link: step === 0 ? 2 : undefined });
+    if (dual) p.sprite({ key: "data1", kind: "database", x: 320 + OX, y: -160 + OY, z: 0, w: 80, d: 80, h: 28, tone: "work", label: "Batch", fs: 13, sig: "d1" });
     for (let r = 0; r < PP; r += 1) {
       const stageName = dual ? "S" + r + " + S" + (PP - 1 - r) : inter ? "S" + r + " + S" + (r + PP) : "Stage " + r;
       // Each pipeline stage runs on one GPU: a single GPU package, named by an upright pill with
       // both the GPU number and its stage(s) (phones keep one line).
-      p.sprite({ key: "gpu" + r, kind: "chip", ...GPU(r), z: 0, h: 44, tone: recap ? "pass" : "ink", state: "busy", label: p.compact ? (dual || inter ? stageName : "GPU " + r) : ["GPU " + r, stageName], fs: 13, sig: "g" + stageName + recap });
+      p.sprite({ key: "gpu" + r, kind: "chip", ...GPU(r), z: 0, h: 44, tone: recap ? "pass" : "ink", state: "busy", label: dual || inter ? stageName : "GPU " + r, fs: 13, sig: "g" + stageName + recap });
       // Stored activations pile up on the GPU (from step 3 on): one slab per micro-batch held.
       // Short stacks carry no count: the label would sit on the GPU's own face label.
       if (step >= 2) {
@@ -278,11 +282,11 @@
         }
       }
     }
-    const feed = [[0, 120, 28], [0, 0, 44]];
+    const feed = [[CX(0), 120 + OY, 28], [CX(0), OY, 44]];
     p.wire({ key: "feed0", path: feed, state: "flow", sig: "f0" });
     p.flow({ path: feed, tone: "work", count: 2, period: 1600 });
     if (dual) {
-      const feed1 = [[360, -120, 28], [360, 0, 44]];
+      const feed1 = [[CX(3), -120 + OY, 28], [CX(3), OY, 44]];
       p.wire({ key: "feed1", path: feed1, state: "flow", sig: "f1" });
       p.flow({ path: feed1, tone: "work", count: 2, period: 1600 });
     }
@@ -291,20 +295,24 @@
   // One short callout per step, in the empty corner left of the GPU row.
   function callout(p, c) {
     const s = state(c), top = (r) => 44 + (c.step >= 2 ? Math.ceil(s.peak[r]) * 9 : 0);
-    const at0 = [CX(0) - 26, 26, top(0)];
+    const at0 = [CX(0) - 26, OY + 26, top(0)];
+    // From step 3 on GPU 0 carries an activation stack, so a pill above it would leave the
+    // drawing: those steps hang the pill right of GPU 3, in the gap under the corner card.
+    const at3 = [CX(PP - 1), OY + 40, Math.min(top(PP - 1), 80)];
     const pills = {
       0: [at0, ["GPU 0 waits 9 of 12 slots", "for the batch to come back"], "stop"],
-      1: [[0, 120, 28], ["batch → " + mOf(c) + " micro-batches", "stages overlap"], "dark"],
-      2: [at0, [mOf(c) + " activations held", "until their backward"], "kv"],
-      3: [at0, ["GPU 0 holds ≤ p = 4", "GPU 3 holds 1"], "kv"],
-      4: [[CX(0), 60, 2], ["second lap around GPUs:", "v × the messages"], "active"],
-      5: [at0, ["W waits for no one:", "it fills idle slots"], "dark"],
-      6: [at0, ["two stages per GPU", "= 2× parameters"], "stop"],
-      7: [at0, { gpipe: ["simplest; memory", "grows with m"], f1b1: ["default; ≤ p", "activations held"], zb: ["fills the bubble", "with W work"], dual: ["smallest bubble;", "2× parameters"] }[c.sched], "dark"],
+      1: [[CX(0), 120 + OY, 28], ["batch → " + mOf(c) + " micro-batches", "stages overlap"], "dark"],
+      2: [at3, [mOf(c) + " activations held", "until their backward"], "kv"],
+      3: [at3, ["GPU 0 holds ≤ p = 4", "GPU 3 holds 1"], "kv"],
+      4: [[CX(PP - 1), OY + 60, 2], ["second lap around GPUs:", "v × the messages"], "active"],
+      5: [at3, ["W waits for no one:", "it fills idle slots"], "dark"],
+      6: [at3, ["two stages per GPU", "= 2× parameters"], "stop"],
+      7: [at3, { gpipe: ["simplest; memory", "grows with m"], f1b1: ["default; ≤ p", "activations held"], zb: ["fills the bubble", "with W work"], dual: ["smallest bubble;", "2× parameters"] }[c.sched], "dark"],
     }[c.step];
     if (!pills) return;
     const [at, text, tone] = pills;
-    p.pill({ key: "call", at, dx: c.step === 4 ? -150 : -90, dy: c.step === 1 ? -150 : c.step === 4 ? 170 : -50, anchor: "end", text, tone, fs: 12.5, sig: "call" + c.step + text.join("") });
+    const right = c.step >= 2;
+    p.pill({ key: "call", at, dx: c.step === 4 ? 175 : kindOf(c) === "dual" ? 260 : c.step === 7 ? 140 : right ? 110 : -90, dy: c.step === 1 ? -150 : c.step === 4 ? -10 : kindOf(c) === "dual" || c.step === 7 ? 80 : right ? 40 : -50, anchor: right ? "start" : "end", text, tone, fs: 12.5, sig: "call" + c.step + text.join("") });
   }
 
   /* ------------------------------------------------------------ worksheet cards */
@@ -317,12 +325,12 @@
       case 3: return { title: "1F1B · same bubble", rows: [["Warm-up on GPU s", "p − s − 1 forwards"], ["Held: GPU 0 … 3", s.peak.join(" · "), "kv"], ["GPipe would hold", m + " each"], ["Bubble", "9 slots = " + idle + "%"]] };
       case 4: return { title: "Interleaved, v = 2", rows: [["Chunk time", "F/v and B/v"], ["Bubble 9 ÷ v", "4.5 slots"], ["(1/v)·(p−1)/m", "3/" + 2 * m + " of ideal"], ["Idle share", idle + "%", true], ["Messages", "× v = × 2", "stop"]] };
       case 5: return { title: "Zero Bubble · Table 2", rows: [["1F1B (p−1)(F+B+W)", "9 slots"], ["ZB-H1 (p−1)(F+B−W)", "3 slots", true], ["ZB-H2 (p−1)(F+B−2W)", "0 slots"], ["ZB-H2 activations", "(2p−1)·M_B", "kv"], ["ZB-H1 idle share", idle + "%"]] };
-      case 6: return { title: "DeepSeek-V3 Table 2", rows: [["1F1B (PP−1)(F+B)", "9 slots"], ["ZB1P (PP−1)(F+B−2W)", "3 slots"], ["DualPipe", "(PP/2−1)(F&B+B−3W)"], ["  with unit times", "2 slots", true], ["Params · activations", "2× · PP+1", "stop"]] };
+      case 6: return { title: "DeepSeek-V3 Table 2", rows: [["1F1B bubble", "9 slots"], ["ZB1P bubble", "3 slots"], ["DualPipe bubble", "2 slots", true], ["Parameters", "2×"], ["Activations", "PP + 1", "stop"]] };
       case 7: {
         const row = (key, label) => { const t = sim(key, 8); return [label, pct(t.idle[0], t.end) + "% · " + Math.max(...t.peak) + " acts · " + (key === "dual" ? "2×" : "1×"), key === k ? true : undefined]; };
         return { title: "m = 8 · idle · acts · params", rows: [row("gpipe", "GPipe"), row("f1b1", "1F1B"), row("zb", "Zero Bubble"), row("dual", "DualPipe"), ["Complexity", { gpipe: "lowest", f1b1: "low", zb: "split B / W", dual: "highest" }[k], "work"]] };
       }
-      default: return { title: "Takeaways", rows: [["Bubble", "p − 1 ramps"], ["GPipe", "÷ m, m acts"], ["1F1B", "≤ p acts"], ["Interleaved", "÷ v, × v msgs"], ["Zero Bubble", "W fills gaps"], ["DualPipe", "both ends, 2×"]] };
+      default: return { title: "Takeaways", rows: [["GPipe", "÷ m, m acts"], ["1F1B", "≤ p acts"], ["Interleaved", "÷ v, × v msgs"], ["Zero Bubble", "W fills gaps"], ["DualPipe", "both ends, 2×"]] };
     }
   }
 
@@ -338,7 +346,7 @@
     id: "pipeline-bubbles",
     title: "Pipeline bubbles, from GPipe to DualPipe",
     goal: "See why pipeline parallelism leaves GPUs idle, and how GPipe, 1F1B, interleaving, Zero Bubble and DeepSeek-V3's DualPipe shrink the bubble, and what each one costs.",
-    viewBox: "-400 -150 1100 650",
+    viewBox: "-580 -150 1460 650",
     compactViewBox: "-140 -150 720 740",
     legend: LEGEND,
     toggles: [
@@ -416,6 +424,8 @@
       return `${NAME[kindOf(c)]} · m = ${mOf(c)} · ${pct(s.idle[0], s.end)}% idle`;
     },
     draw(p, c) {
+      OX = p.narrow ? 0 : -80;
+      OY = p.narrow ? 0 : 80;
       drawPipeline(p, c);
       callout(p, c);
       if (c.step === 8) drawRecapBars(p);
@@ -436,7 +446,7 @@
       return [
         ["Idle share", c.step === 8 ? "27% → 8% (m = 8)" : idle + "% per GPU", idle >= 40 ? "stop" : idle >= 15 ? undefined : "pass"],
         ["Idle slots / GPU", c.step === 8 ? "9 → 2 slots" : slots(s.idle[0]) + " of " + slots(s.end)],
-        ["Peak activations", c.step === 8 ? "GPipe 8 · 1F1B ≤ 4 · DualPipe 5" : c.step < 2 ? (k === "naive" ? "the whole batch" : "—") : peakText(k, s), "log"],
+        ["Peak activations", c.step === 8 ? "GPipe 8 · 1F1B ≤ 4 · DualPipe 5" : peakText(k, s), "log"],
         ["Schedule", c.step === 8 ? "GPipe → DualPipe" : NAME[k] + " · m = " + mOf(c)],
         ["Bubble formula", c.step === 8 ? "p − 1 ramps, shrunk or filled" : formula],
         ["Weights per GPU", c.step === 8 ? "1× → 2× (DualPipe)" : k === "dual" ? "2 stages: 2× parameters" : k === "inter" ? "2 half-size chunks: 1×" : "1 stage: 1×", k === "dual" ? "stop" : undefined],

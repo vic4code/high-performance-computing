@@ -222,7 +222,7 @@
   const PATH = {
     keys: (c) => [[YOU[0], YOU[1], 34], [160, 300, 60], [cpuBox(c).x0, 230, Z + CPU_H]],
     reqIn: (c) => [[YOU[0], YOU[1], 34], [80, 520, 50], [60, 440, Z + 6], [60, NIC_FRONT, Z + 6], [NIC.x + NIC.w, NIC_MID, Z + 6], [cpuBox(c).x0, NIC_MID, Z + 6], [cpuBox(c).cx, cpuBox(c).cy, cpuBox(c).top]],
-    reqNoNic: (c) => [[-40, 300, Z + 6], [cpuBox(c).x0, 230, Z + CPU_H]],
+    reqNoNic: (c) => [[150, 230, Z + 6], [cpuBox(c).x0, 230, Z + CPU_H]],
     ramCpu: (c) => [[280, 60, Z + 44], [280, cpuBox(c).y0, Z + 20], [cpuBox(c).cx, cpuBox(c).cy, cpuBox(c).top]],
     cpuRam: (c) => [[cpuBox(c).cx - 30, cpuBox(c).cy, cpuBox(c).top], [250, cpuBox(c).y0, Z + 20], [250, 60, Z + 44]],
     file: (c) => [[280, 365, Z + 30], [280, cpuBox(c).y1, Z + 8], [cpuBox(c).cx, cpuBox(c).cy, cpuBox(c).top + 8], [280, 60, Z + 44]],
@@ -246,9 +246,11 @@
   const request = (p, c, nic) => {
     const m = mOf(c);
     if (!nic) {
-      const path = p.narrow ? [[150, 300, Z + 6], ...PATH.reqNoNic(c).slice(1)] : PATH.reqNoNic(c);
+      const path = PATH.reqNoNic(c);
       p.wire({ key: "req-w", path, state: "flow", sig: "reqw" + c.machine + p.narrow });
       p.flow({ path, tone: "active", count: 2, period: 1600 });
+      // Name the wire's open end, so the red line does not look like it dangles.
+      if (!p.narrow) p.caption({ key: "req-cap", at: [path[0][0], path[0][1] + 80, path[0][2]], text: "your request", anchor: "end", tone: "active", fs: 13 });
       return;
     }
     if (!m.server) p.flow({ path: PATH.keys(c), tone: "active", count: 2, period: 1600 });
@@ -268,8 +270,8 @@
     { cpu: true, ram: true, ssd: true, gpu: true, nic: true, cloud: true, os: true },
   ];
   // The camera starts close on the CPU and pulls back as parts are added.
-  const FULL = "-500 -90 1080 650";
-  const VB = [null, "-300 30 680 400", "-330 -30 760 450", "-400 -50 860 500", "-380 -70 960 560", FULL, FULL, FULL, FULL];
+  const FULL = "-430 -90 1430 650";
+  const VB = [null, "-400 30 880 400", "-445 -30 990 450", "-550 -50 1100 500", "-380 -70 960 560", FULL, FULL, FULL, FULL];
   const VBC = [null, "-170 40 440 360", "-160 10 530 370", "-260 10 620 430", "-260 10 800 530", "-480 -60 1040 620", "-480 -60 1040 620", "-480 -60 1040 620", "-480 -60 1040 620"];
   const NARROW_BOARD = [null, [160, 120, 240, 200], [160, 0, 240, 320], [160, 0, 240, 440], [160, 0, 440, 440], [0, 0, 600, 440], [0, 0, 600, 440], [0, 0, 600, 440], [0, 0, 600, 440]];
   const FOCUS = [null, "cpu", "ram", "ssd", "gpu", "nic", "os", "bottle", "all"];
@@ -291,18 +293,18 @@
       request(p, c, false);
       p.wire({ key: "core-feed", path: [[cb.x0 + 20, cb.y1 - 18, Z + CPU_H + 6], [cb.x0 + 20, cb.y0 + 20, Z + CPU_H + 14]], state: "kv", sig: "cf" + c.machine });
       p.flow({ path: [[cb.x0 + 20, cb.y1 - 18, Z + CPU_H + 8], [cb.x0 + 20, cb.y0 + 20, Z + CPU_H + 16]], tone: "kv", count: 3, period: 900 });
-      p.pill({ key: "cpu-p", at: [cb.x0, cb.y0, Z + CPU_H + 12], dx: -40, dy: -80, anchor: "end", text: ["cores run the program", "caches sit right next to them"], tone: "dark", fs: 13, sig: "cpup" + c.machine });
+      p.pill({ key: "cpu-p", at: [cb.x1, cb.y0, Z + CPU_H + 12], dx: 50, dy: -70, anchor: "start", text: ["cores run the program", "caches sit right next to them"], tone: "dark", fs: 13, sig: "cpup" + c.machine });
       const busy = m.server ? 2 : 1;
       p.gauge({ key: "cpu-g", at: cpuTop, dx: -40, dy: 90, anchor: "end", value: busy, max: m.cores, text: busy + "/" + m.cores, label: "cores busy", sig: "cg1" + c.machine });
-      card({ key: "card", corner: "tr", title: m.short + " · CPU", rows: m.cpuCard, sig: "card1" + c.machine });
+      card({ key: "card", corner: "tl", title: m.short + " · CPU", rows: m.cpuCard, sig: "card1" + c.machine });
     }
     if (c.step === 2) {
       request(p, c, false);
       p.flow({ path: PATH.ramCpu(c), tone: "kv", count: 4, period: 1500 });
       p.flow({ path: PATH.cpuRam(c), tone: "kv", count: 2, period: 1500 });
-      p.pill({ key: "ram-p", at: [180, 40, Z + (m.server ? 40 : 8)], dx: -60, dy: -60, anchor: "end", text: m.ramPill, tone: "kv", fs: 13, sig: "ramp" + c.machine });
+      p.pill({ key: "ram-p", at: [380, 40, Z + (m.server ? 40 : 8)], dx: -20, dy: -100, anchor: "start", text: m.ramPill, tone: "kv", fs: 13, sig: "ramp" + c.machine });
       p.gauge({ key: "cpu-g", at: cpuTop, dx: -40, dy: 90, anchor: "end", value: 95, text: "95%", label: "cache hits", tone: "pass", sig: "cg2" });
-      card({ key: "card", corner: "br", title: "If 1 ns were 1 second", rows: [["Cache · ~1 ns", "1 s", "kv"], ["RAM · ~100 ns", "≈ 2 min", true], ["SSD · ~100 µs", "≈ 1 day", "work"], ["Internet · ~10 ms", "≈ 4 months", "stop"]], sig: "card2" });
+      card({ key: "card", corner: "tl", title: "If 1 ns were 1 second", rows: [["Cache · ~1 ns", "1 s", "kv"], ["RAM · ~100 ns", "≈ 2 min", true], ["SSD · ~100 µs", "≈ 1 day", "work"], ["Internet · ~10 ms", "≈ 4 months", "stop"]], sig: "card2" });
     }
     if (c.step === 3) {
       request(p, c, false);
@@ -311,13 +313,13 @@
       p.pill({ key: "ssd-p", at: [196, m.server ? 410 : 376, Z + (m.server ? 12 : 8)], dx: -60, dy: 70, anchor: "end", text: m.ssdPill, tone: "work", fs: 13, sig: "ssdp" + c.machine });
       const ramText = { laptop: "16 GB of 96 GB max", nvidia: "140 GB of 2 TB", amd: "140 GB loaded" }[c.machine];
       p.gauge({ key: "ram-g", at: [m.server ? 380 : 360, m.server ? 112 : 134, Z + (m.server ? 40 : 8)], dx: 30, dy: 60, anchor: "start", value: m.modelGB, max: m.ramCapGB ?? 1000, text: ramText, label: "RAM", tone: m.ramCapGB ? "auto" : "pass", sig: "rg" + c.machine });
-      card({ key: "card", corner: "tl", title: "Open the model file", rows: [["Model (example)", m.modelB + "B parameters"], ["Bytes per weight (BF16)", "2"], ["File size", m.modelB + "B × 2 B = " + m.modelGB + " GB", true], [c.machine === "nvidia" ? "Data drives" : "Path", c.machine === "nvidia" ? "8 × 3.84 TB NVMe" : "SSD → PCIe → RAM", "work"]], sig: "card3" + c.machine });
+      card({ key: "card", corner: "tl", title: "Open the model file", rows: [["Model (example)", m.modelB + "B params"], ["BF16 bytes/weight", "2"], ["File size", m.modelB + "B × 2 B = " + m.modelGB + " GB", true], [c.machine === "nvidia" ? "Data drives" : "Path", c.machine === "nvidia" ? "8 × 3.84 TB NVMe" : "SSD → PCIe → RAM", "work"]], sig: "card3" + c.machine });
     }
     if (c.step === 4) {
       p.wire({ key: "w-path", path: PATH.weights(c).slice(0, 2), state: "kv", sig: "wpath" + c.machine });
       p.flow({ path: PATH.weights(c), tone: "kv", count: 4, period: 2600 });
       p.pill({ key: "gpu-p", at: gpuAt, dx: 30, dy: 70, anchor: "start", text: m.gpuPill, tone: "active", fs: 13, sig: "gpup" + c.machine });
-      p.pill({ key: "pcie-p", at: [(cb.x1 + (m.server ? 404 : 440)) / 2, m.server ? 200 : 190, Z + 2], dx: -120, dy: 120, text: [m.server ? "PCIe 5.0 x16 per GPU" : "PCIe 5.0 (x16 assumed)", "64 GB/s each way"], tone: "dark", fs: 13, sig: "pciep" + c.machine });
+      p.pill({ key: "pcie-p", at: [(cb.x1 + (m.server ? 404 : 440)) / 2, m.server ? 200 : 190, Z + 2], dx: m.server ? -120 : -280, dy: m.server ? 120 : 80, text: [m.server ? "PCIe 5.0 x16 per GPU" : "PCIe 5.0 (x16 assumed)", "64 GB/s each way"], tone: "dark", fs: 13, sig: "pciep" + c.machine });
       p.gauge({ key: "gmem-g", at: [...hbmOf(c)[m.server ? 1 : 0], Z + 30], dx: m.server ? -10 : 140, dy: m.server ? 185 : -170, anchor: m.server ? "end" : "start", value: m.modelGB, max: m.gmemGB, text: m.modelGB + " of " + m.gmemGB + " GB", label: m.gmem, sig: "gg" + c.machine });
       card({ key: "card", corner: "tl", title: "Copy weights to the GPU", rows: [["Weights", m.modelGB + " GB"], ["PCIe 5.0 x16, one way", "64 GB/s"], ["Copy time", m.modelGB + " ÷ 64 ≈ " + copyS(m) + " s", true], ["GPU memory", m.server ? m.gmemGB + " GB per GPU" : "24 GB GDDR7", "kv"]], sig: "card4" + c.machine });
     }
@@ -329,33 +331,33 @@
         p.flow({ path: PATH.tokensLocal(c), tone: "pass", count: 3, period: 2600 });
       }
       p.pill({ key: "nic-p", at: [NIC.x, NIC.y, Z + 18], dx: -40, dy: -70, anchor: "end", text: m.nicPill, tone: "pass", fs: 13, sig: "nicp" + c.machine });
-      p.gauge({ key: "nic-g", at: [NIC.x, NIC.y + NIC.d, Z + 18], dx: -60, dy: 50, anchor: "end", value: 1, max: 100, text: "< 1%", label: "NIC busy", tone: "pass", sig: "ng" + c.machine });
-      card({ key: "card", corner: "tr", title: m.server ? "Request in, tokens out" : "What crosses the NIC", rows: m.server
+      p.gauge({ key: "nic-g", at: [NIC.x + NIC.w, NIC.y, Z + 18], dx: 200, dy: -110, anchor: "start", value: 1, max: 100, text: "< 1%", label: "NIC busy", tone: "pass", sig: "ng" + c.machine });
+      card({ key: "card", corner: "br", title: m.server ? "Request in, tokens out" : "What crosses the NIC", rows: m.server
         ? [["NIC speed", c.machine === "nvidia" ? "400 Gb/s" : "400 Gbps"], ["In bytes", "400 ÷ 8 = 50 GB/s"], ["Prompt (illustrative)", "4 KB"], ["Wire time", "4 KB ÷ 50 GB/s < 1 µs", true]]
-        : [["Model download (once)", "16 GB", "kv"], ["Prompt to a cloud app", "a few KB"], ["Keystrokes", "keyboard, not NIC"]], sig: "card5" + c.machine });
+        : [["Model download", "16 GB, once", "kv"], ["Cloud prompt", "a few KB"], ["Keystrokes", "not via NIC"]], sig: "card5" + c.machine });
     }
     if (c.step === 6) {
       request(p, c, true);
       p.flow({ path: m.server ? PATH.tokensOut(c) : PATH.tokensLocal(c), tone: "pass", count: 3, period: 3400 });
-      p.pill({ key: "os-p", at: [OS.x, OS.y, Z + 34], dx: -40, dy: -30, anchor: "end", text: ["kernel: software in RAM,", "running on the cores"], tone: "dark", fs: 13, sig: "osp" });
+      p.pill({ key: "os-p", at: [OS.x + OS.w, OS.y, Z + 34], dx: 70, dy: -40, anchor: "start", text: ["kernel: software in RAM,", "running on the cores"], tone: "dark", fs: 13, sig: "osp" });
       const busy = m.server ? 9 : 3;
       p.gauge({ key: "cpu-g", at: [cb.x1, cb.y1, Z + CPU_H], dx: 120, dy: 110, anchor: "start", value: busy, max: m.cores, text: busy + "/" + m.cores, label: "cores busy", sig: "cg6" + c.machine });
-      card({ key: "card", corner: "tr", title: "The kernel's four jobs", rows: [["Scheduler", "which thread, which core"], ["Virtual memory", "who owns which RAM", "kv"], ["Drivers", "talk to GPU, SSD, NIC"], ["Page cache", "file data kept in RAM"]], sig: "card6" });
+      card({ key: "card", corner: "tr", title: "The kernel's four jobs", rows: [["Scheduler", "thread → core"], ["Virtual memory", "who owns RAM", "kv"], ["Drivers", "GPU, SSD, NIC"], ["Page cache", "files in RAM"]], sig: "card6" });
     }
     if (c.step === 7) {
       p.flow({ path: [[cb.x1, m.server ? 200 : 190, Z + 6], [m.server ? 404 : 440, m.server ? 200 : 190, Z + 6]], tone: "stop", count: 1, period: 3200 });
       p.flow({ path: PATH.hbm(c, 0), tone: "kv", count: 3, period: 420 });
       p.flow({ path: PATH.hbm(c, 1), tone: "kv", count: 3, period: 460 });
       p.gauge({ key: "pcie-g", at: [(cb.x1 + (m.server ? 404 : 440)) / 2, m.server ? 200 : 190, Z + 2], dx: 20, dy: 170, anchor: "start", value: pcieGBs, max: m.gbw, text: "64 GB/s", label: "PCIe", tone: "stop", sig: "pg" + c.machine });
-      p.gauge({ key: "hbm-g", at: [...hbmOf(c)[1], Z + 30], dx: 160, dy: 90, anchor: "start", value: m.gbw, max: m.gbw, text: m.gbwTxt, label: m.gmem, tone: "pass", sig: "hg" + c.machine });
-      card({ key: "card", corner: "tr", title: "Where is the bottleneck?", rows: [[m.gmem + " per GPU", fmt(m.gbw) + " GB/s", "kv"], ["PCIe 5.0 x16", "64 GB/s"], ["Ratio", fmt(m.gbw) + " ÷ 64 ≈ " + ratio(m) + "×", "stop"], ["Per token from " + m.gmem, "≈ " + readMs(m) + " ms", true], ["Per token over PCIe", "≈ " + copyS(m) + " s", "stop"]], sig: "card7" + c.machine });
+      p.gauge({ key: "hbm-g", at: [...hbmOf(c)[1], Z + 30], dx: 260, dy: -60, anchor: "start", value: m.gbw, max: m.gbw, text: m.gbwTxt, label: m.gmem, tone: "pass", sig: "hg" + c.machine });
+      card({ key: "card", corner: "tr", title: "Find the bottleneck", rows: [[m.gmem + " per GPU", fmt(m.gbw) + " GB/s", "kv"], ["PCIe 5.0 x16", "64 GB/s"], ["Ratio", fmt(m.gbw) + " ÷ 64 ≈ " + ratio(m) + "×", "stop"], ["Per token from " + m.gmem, "≈ " + readMs(m) + " ms", true], ["Per token over PCIe", "≈ " + copyS(m) + " s", "stop"]], sig: "card7" + c.machine });
     }
     if (c.step === 8) {
       request(p, c, true);
       p.flow({ path: PATH.hbm(c, 0), tone: "kv", count: 2, period: 600 });
       p.flow({ path: m.server ? PATH.tokensOut(c) : PATH.tokensLocal(c), tone: "pass", count: 3, period: 3400 });
-      card({ key: "card", corner: m.server ? "tr" : "br", title: m.short + " · one line per part", rows: [["CPU", "runs the program"], ["RAM", "holds what is in use", "kv"], ["SSD", "keeps files when off"], ["GPU + " + m.gmem, "does the heavy math", true], ["NIC", "door to the network"], ["OS", "shares it all"]], sig: "card8" + c.machine });
-      p.pill({ key: "rc-p", at: [gx, gy, Z + 30], dx: m.server ? 90 : 60, dy: m.server ? 110 : -150, anchor: "start", text: ["cross PCIe once,", "keep weights here"], tone: "active", fs: 13, sig: "rcp" + c.machine });
+      card({ key: "card", corner: "tr", title: m.short + " · one line per part", rows: [["CPU", "runs the program"], ["RAM", "holds what is in use", "kv"], ["SSD", "keeps files when off"], ["GPU + " + m.gmem, "does the heavy math", true], ["NIC", "door to the network"], ["OS", "shares it all"]], sig: "card8" + c.machine });
+      p.pill({ key: "rc-p", at: [gx, gy, Z + 30], dx: m.server ? 90 : 60, dy: 110, anchor: "start", text: ["cross PCIe once,", "keep weights here"], tone: "active", fs: 13, sig: "rcp" + c.machine });
     }
   }
 
@@ -452,7 +454,7 @@
     id: "machine",
     title: "What is inside a computer",
     goal: "Open one machine and meet its parts: CPU cores and caches, RAM, SSD, GPU with its own memory, network card, and the operating system, and follow one chat request through them.",
-    viewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-470 -190 760 480" : "-470 -190 960 620") : VB[c.step]),
+    viewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-440 -140 760 480" : "-470 -190 960 620") : VB[c.step]),
     compactViewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-400 -170 600 460" : "-300 -40 480 640") : VBC[c.step]),
     legend: [["CPU", "#3a3439"], ["Memory · cache, RAM, HBM", "#356283"], ["GPU", "#a84028"], ["Storage", "#a87a25"], ["Network", "#2e7556"]],
     toggles: [{ id: "machine", label: "Machine", options: [["laptop", "Laptop"], ["nvidia", "NVIDIA DGX B200"], ["amd", "AMD MI355X server"]] }],
@@ -497,13 +499,13 @@
         m.server ? "Request in → tokens out" : "Keys in → tokens on screen",
       ][c.step];
       const slow = [
-        "—",
-        "—",
+        "not yet",
+        "not yet",
         "RAM ~100× cache (illus.)",
         "SSD ~1,000× RAM (illus.)",
         "PCIe · 64 GB/s each way",
-        "PCIe · 64 GB/s each way",
-        "PCIe · 64 GB/s each way",
+        m.server ? "NIC · 50 GB/s per port" : "Wi-Fi · speed varies",
+        "Not a link: the OS shares parts",
         "PCIe · " + ratio(m) + "× below " + m.gmem,
         "PCIe · " + ratio(m) + "× below " + m.gmem,
       ][c.step];

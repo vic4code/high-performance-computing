@@ -176,7 +176,7 @@
     return {
       user: put("person", -450, 40), file: put("database", -330, -170, { h: 50 }), tool: put("server", -230, 10, box),
       backend: put("tray", -50, -90, slab), lib: put("tray", 120, 20, slab),
-      device: put(dk, 310, 130), ram: put("dimm", 40, 210),
+      device: put(dk, 310, 130), ram: put("dimm", 40, 180),
     };
   }
 
@@ -269,17 +269,21 @@
     if (spill) quiet(p.wire({ key: "w-ram", path: [devTop, ramTop], state: "kv", sig: "wram" + s }));
 
     const items = [
-      { ...G.user, draw: () => p.sprite({ key: "user", ...G.user, kind: "person", tone: s === 0 || s === 7 ? "active" : "base", label: s >= 6 ? "Users" : "You", fs: 13, link: link(8), sig: sig("user") }) },
+      { ...G.user, draw: () => p.sprite({ key: "user", ...G.user, kind: "person", tone: s === 0 || s === 7 ? "active" : "base", label: "You", fs: 13, link: link(8), sig: sig("user") }) },
       { ...G.file, draw: () => p.sprite({ key: "file", ...G.file, kind: "database", tone: s === 2 ? "kv" : "base", label: t.file, fs: 12, link: link(3), sig: sig("file") }) },
       { ...G.tool, draw: () => p.sprite({ key: "tool", ...G.tool, kind: "server", tone: s <= 1 ? "active" : recap ? "pass" : "base", state: "busy", label: t.name, fs: 13, link: link(2), sig: sig("tool") }) },
     ];
     {
-      items.push({ ...G.backend, draw: () => p.block({ key: "backend", ...G.backend, tone: !chain ? "ghost" : s === 3 ? "work" : "base", label: chain ? SHORT[t.backend] ?? t.backend : "Math layer", fs: 12, link: link(4), sig: sig("backend") }) });
-      items.push({ ...G.lib, draw: () => p.block({ key: "lib", ...G.lib, tone: !chain ? "ghost" : !live ? "stop" : s === 3 || s === 4 ? (m.tone === "work" ? "work" : "active") : "base", label: chain ? SHORT[m.lib] ?? m.lib : "Library", fs: 12, link: link(5), sig: sig("lib") }) });
+      items.push({ ...G.backend, draw: () => p.block({ key: "backend", ...G.backend, tone: !chain ? "ghost" : s === 3 ? "work" : "base", link: link(4), sig: sig("backend") }) });
+      items.push({ ...G.lib, draw: () => p.block({ key: "lib", ...G.lib, tone: !chain ? "ghost" : !live ? "stop" : s === 3 || s === 4 ? (m.tone === "work" ? "work" : "active") : "base", link: link(5), sig: sig("lib") }) });
       items.push({ ...G.device, draw: () => p.sprite({ key: "device", ...G.device, kind: d.kind, tone: !live ? "base" : s === 5 ? "kv" : recap ? "pass" : "base", dim: !live || !chain, state: live && chain ? "busy" : "off", label: d.name, fs: 13, link: link(6), sig: sig("device") }) });
     }
     if (spill) items.push({ ...G.ram, draw: () => p.sprite({ key: "ram", ...G.ram, kind: "dimm", tone: "kv", label: "RAM", fs: 12, sig: sig("ram") }) });
     for (const it of byDepth(items)) it.draw();
+    // The slab names sit in pills beside the slabs: on the thin faces the wires ran through them.
+    const back = G.backend, lb = G.lib;
+    p.pill({ key: "backend-l", at: [back.x, back.y + back.d / 2, back.h], dx: nar ? -60 : -30, dy: nar ? -30 : -70, anchor: nar ? "end" : "middle", text: chain ? SHORT[t.backend] ?? t.backend : "Math layer", tone: "light", fs: 12, sig: sig("backend-l") });
+    p.pill({ key: "lib-l", at: [lb.x, lb.y + lb.d, 0], dx: -10, dy: nar ? 30 : 20, anchor: "end", text: chain ? SHORT[m.lib] ?? m.lib : "Library", tone: "light", fs: 12, sig: sig("lib-l") });
 
     if (s === 0 || s === 7) p.flow({ path: [userTop, toolTop], tone: "active", count: s === 7 ? 3 : 1, period: 1600 });
     if (s === 2) p.flow({ path: [fileTop, toolTop], tone: "kv", count: 3, period: 1500 });
@@ -296,7 +300,7 @@
     const pill = {
       0: [t.name + ": " + t.cook.split(":")[0], "dark"],
       1: [t.kind, t.kindTone === "pass" ? "pass" : "work"],
-      2: [t.file, "kv"],
+      2: [t.name + " loads it", "kv"],
       3: [live ? "via " + m.lib : "no documented path", live ? "active" : "stop"],
       4: [live ? "versions must match" : "not documented", live ? "work" : "stop"],
       5: [t.fit[0], "kv"],
@@ -304,9 +308,11 @@
       7: [t.serve[0], t.serve[2] === "pass" ? "pass" : "work"],
       8: [t.kind, "pass"],
     }[s];
-    const pillAt = s === 2 ? fileTop : s === 3 || s === 4 ? libTop : toolTop;
+    const pillAt = nar && s === 2 ? fileTop : s === 3 || s === 4 ? libTop : toolTop;
     const far = s === 3 || s === 4;
-    p.pill({ key: "p-step", at: pillAt, dx: nar ? 0 : s === 2 ? 120 : far ? 80 : -60, dy: nar ? (far ? 70 : -70) : s === 2 ? -50 : far ? -70 : 150, text: pill[0], tone: pill[1], fs: 13, sig: sig("pill") });
+    // On wide screens the tool's own callout floats under the name pills, without a leader through them.
+    const under = !nar && !far;
+    p.pill({ key: "p-step", at: pillAt, dx: nar ? 0 : far ? 200 : -60, dy: nar ? (far ? 70 : -70) : far ? -52 : 200, leader: !under, text: pill[0], tone: pill[1], fs: 13, sig: sig("pill") });
 
     const [title, rows] = rtSheet(c, m);
     p.card({ key: "sheet", title, rows, corner: "tr", sig: sig("sheet") });
@@ -314,9 +320,9 @@
 
   L["inference-runtimes"] = {
     id: "inference-runtimes",
-    title: "Choosing an inference tool: llama.cpp, vLLM and three look-alikes",
+    title: "Inference tools: llama.cpp, vLLM and three look-alikes",
     goal: "Tell five often-confused tools apart by the job each one does, and follow how each reaches the GPU through CUDA, Metal or a CPU math library.",
-    viewBox: "-540 -335 1080 600",
+    viewBox: "-540 -335 1290 600",
     compactViewBox: "-300 -470 600 920",
     legend: [["Request / device library", "#a84028"], ["Model file / memory", "#356283"], ["Math layer", "#a87a25"], ["Documented and working", "#2e7556"]],
     toggles: [
@@ -330,11 +336,11 @@
       const m = rtModel(c), t = m.t, s = c.step;
       return [
         ["Tool", t.name + " · " + t.kind.toLowerCase(), t.kindTone],
-        ["Model file", s >= 2 ? t.file : "—"],
-        ["Path to the chip", s >= 3 ? (m.ok ? t.backend + " → " + m.lib + " → " + m.d.short : "not documented for " + m.d.short) : "—", s >= 3 ? m.tone : null],
-        ["Memory lever", s >= 5 ? t.fit[0] : "—"],
-        ["Many users", s >= 6 ? t.batch[0] : "—"],
-        ["Interface", s >= 7 ? t.serve[0] : "—"],
+        ["Model file", s >= 2 ? t.file : "at step 3"],
+        ["Path to the chip", s >= 3 ? (m.ok ? t.backend + " → " + m.lib + " → " + m.d.short : "not documented for " + m.d.short) : "at step 4", s >= 3 ? m.tone : null],
+        ["Memory lever", s >= 5 ? t.fit[0] : "at step 6"],
+        ["Many users", s >= 6 ? t.batch[0] : "at step 7"],
+        ["Interface", s >= 7 ? t.serve[0] : "at step 8"],
         ["Latest release", t.status + " · checked 2026-12-09", "log"],
       ];
     },

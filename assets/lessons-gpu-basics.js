@@ -102,27 +102,34 @@
         ? [["XCDs × CUs", "8 × 38 = 304"], ["Lanes per CU", "4 SIMD × 16 = 64"], ["Lanes", "304 × 64 = 19,456", true], ["Matrix Cores", "304 × 4 = 1,216"], ["L2", "8 × 4 MB"]]
         : [["GPCs", "8"], ["SMs", "132"], ["Lanes", "132 × 128 = 16,896", true], ["Tensor Cores", "132 × 4 = 528"], ["L2", "50 MB, shared"]], sig: "chip" + c.vendor });
       if (amd) p.pill({ key: "chip-l2", at: [154, 344, 32], dx: -90, dy: 60, anchor: "end", text: ["L2 · 4 MB", "per XCD"], tone: "kv", fs: 13, sig: "l2amd" });
-      else p.pill({ key: "chip-l2", at: [200, 384, 22], dx: -90, dy: 60, anchor: "end", text: ["L2 · 50 MB", "shared by all SMs"], tone: "kv", fs: 13, sig: "l2nv" });
+      else p.pill({ key: "chip-l2", at: [200, 384, 22], dx: -90, dy: 90, anchor: "end", text: ["L2 · 50 MB", "shared by all SMs"], tone: "kv", fs: 13, sig: "l2nv" });
       return;
     }
     // Launch: a grid of 8 thread blocks is dealt out to 8 SMs / CUs; every other SM / CU stays idle.
     const [qx, qy] = QUEUE;
-    p.block({ key: "queue", x: qx, y: qy, z: 0, w: 160, d: 160, h: 6, tone: "ghost", sig: "queue" });
+    // A solid tray holds the dispatched blocks (flat, dimmed), so no dotted ghost grid floats beside the chip.
+    p.block({ key: "queue", x: qx, y: qy, z: 0, w: 160, d: 160, h: 6, tone: "base", sig: "queue" });
     for (let k = 0; k < 8; k += 1) {
       const bx = qx + 8 + (k % 3) * 52, by = qy + 8 + Math.floor(k / 3) * 52;
       const sent = true;
-      p.block({ key: "tb" + k, x: bx, y: by, z: 6, w: 40, d: 40, h: sent ? 4 : 22, tone: sent ? "ghost" : "weights", top: sent ? null : "B" + k, fs: 11, sig: "tb" + sent });
+      p.block({ key: "tb" + k, x: bx, y: by, z: 6, w: 40, d: 40, h: sent ? 4 : 22, tone: "weights", dim: sent, top: sent ? null : "B" + k, fs: 11, sig: "tb" + sent });
       if (sent) {
         const [g, t] = TARGETS[k];
         const [tx, ty] = tileXY(g, t, amd);
-        p.travel({ path: [[bx + 20, by + 20, 30], [(bx + tx) / 2 + 20, (by + ty) / 2 + 20, 150], [tx + 16, ty + 15, 40]], tone: "active", label: "B" + k, delay: k * 240, duration: 1100, keep: false, r: 12 });
+        p.travel({ path: [[bx + 20, by + 20, 30], [(bx + tx) / 2 + 20, (by + ty) / 2 + 20, 150], [tx + 16, ty + 15, 40]], tone: "active", label: "B" + k, delay: k * 110, duration: 900, keep: false, r: 12 });
       }
     }
-    p.pill({ key: "launch-q", at: [qx + 4, qy + 4, 6], dx: -30, dy: -40, anchor: "end", text: ["kernel<<<8, 256>>>", "8 blocks × 256 threads"], tone: "dark", fs: 13 });
-    p.pill({ key: "launch-sm", at: [324, 39, 38], dx: 60, dy: -50, anchor: "start", text: ["1 block → 1 " + v.unit, "stays until it ends"], tone: "active", fs: 13, sig: "launch" + c.vendor });
+    // One explicit stream from the tray to the chip replaces the default ambient loops, so no stray dots
+    // circle the tray, and the B0-B7 badges above land before the step settles.
+    {
+      const [tx, ty] = tileXY(TARGETS[4][0], TARGETS[4][1], amd);
+      p.flow({ path: [[qx + 80, qy + 80, 30], [(qx + 80 + tx) / 2, (qy + 80 + ty) / 2, 150], [tx + 16, ty + 15, 40]], tone: "active", count: 2, period: 2400 });
+    }
+    p.pill({ key: "launch-q", at: [qx, qy + 160, 6], dx: -60, dy: 50, anchor: "end", text: ["kernel<<<8, 256>>>", "8 blocks × 256 threads"], tone: "dark", fs: 13 });
+    p.pill({ key: "launch-sm", at: [324, 39, 38], dx: 60, dy: -20, anchor: "start", text: ["1 block → 1 " + v.unit, "stays until it ends"], tone: "active", fs: 13, sig: "launch" + c.vendor });
     const busy = Math.round(8 / v.nUnits * 100);
     p.gauge({ key: "launch-g", at: [200, 384, 14], dx: -40, dy: 60, anchor: "end", value: 8, max: v.nUnits, text: "8/" + v.nUnits, label: v.units + " busy", tone: "stop", sig: "lg" + c.vendor });
-    p.card({ key: "launch-card", corner: "tr", title: "Is the GPU full?", rows: [["Blocks in the grid", "8"], [v.units + " on the chip", String(v.nUnits)], [v.units + " busy", "8 ÷ " + v.nUnits + " ≈ " + busy + "%", "stop"], ["Fix", "launch far more blocks than " + v.units, true]], sig: "lc" + c.vendor });
+    p.card({ key: "launch-card", corner: "tr", title: "Is the GPU full?", rows: [[v.units + " on the chip", String(v.nUnits)], [v.units + " busy", "8 ÷ " + v.nUnits + " ≈ " + busy + "%", "stop"], ["Fix", "far more blocks than " + v.units, true]], sig: "lc" + c.vendor });
   }
 
   // One SM / CU, schematic: 4 lane groups (NVIDIA 4 × 32 lanes, AMD 4 SIMDs × 16 lanes), each with a
@@ -146,7 +153,7 @@
         else if (lanesOn && i === 0) { dim = false; tone = div ? (k % 2 ? "active" : "ghost") : "active"; }
         p.block({ key: `ln${i}-${r}-${k}`, x: x + 2 + k * 19, y: 40 + r * pitch, z: 18, w: 16, d: depth, h: 8, tone, dim });
       }
-      p.block({ key: "mx" + i, x, y: 182, z: 14, w: 78, d: 34, h: mxOn ? 20 : 12, tone: "pass", top: v.mxTop, fs: 11, dim: !mxOn, icon: "matrix", link: mode === "recap" ? 6 : undefined });
+      p.block({ key: "mx" + i, x, y: 182, z: 14, w: 78, d: 34, h: mxOn ? 20 : 12, tone: "pass", top: i === 3 && mxOn ? v.mxTop : null, fs: 11, dim: !mxOn, icon: "matrix", link: mode === "recap" ? 6 : undefined });
     }
     p.block({ key: "regs", x: 12, y: 226, z: 14, w: 164, d: 44, h: memOn ? 18 : 10, tone: "kv", top: "Registers", fs: 12, dim: !memOn, icon: "memory", link: mode === "recap" ? 7 : undefined });
     p.block({ key: "smem", x: 184, y: 226, z: 14, w: 164, d: 44, h: memOn ? 18 : 10, tone: "kv", top: v.smemTop, fs: 12, dim: !memOn, icon: "memory", link: mode === "recap" ? 7 : undefined });
@@ -169,7 +176,8 @@
       p.wire({ key: "issue", path: issue, state: "flow", sig: "issue" + c.vendor });
       p.flow({ path: issue, tone: "active", count: 3, period: 1500 });
       p.gauge({ key: "warp-g", at: [12, 16, 26], dx: -60, dy: -40, anchor: "end", value: v.ws, max: v.ws, text: v.ws + "/" + v.ws, label: "threads on", tone: "pass", sig: "wg" + c.vendor });
-      p.card({ key: "warp-card", corner: "tr", title: "Block → " + v.warps, rows: [["Threads per block", "256"], [v.warp[0].toUpperCase() + v.warp.slice(1) + " size", String(v.ws)], [v.warps[0].toUpperCase() + v.warps.slice(1) + " per block", "256 ÷ " + v.ws + " = " + 256 / v.ws, true]], sig: "wc" + c.vendor });
+      // Bottom-left: the empty floor beside the SM, so the card never covers the lanes.
+      p.card({ key: "warp-card", corner: "bl", title: "Block → " + v.warps, rows: [["Block", "256 threads"], [v.warp[0].toUpperCase() + v.warp.slice(1), v.ws + " threads"], [v.warps[0].toUpperCase() + v.warps.slice(1), "256 ÷ " + v.ws + " = " + 256 / v.ws, true]], sig: "wc" + c.vendor });
       p.pill({ key: "sm-p", at: [51, 25, 26], dx: 170, dy: -40, anchor: "start", text: ["1 instruction →", amd ? "all 64 threads" : "all 32 lanes"], tone: "active", fs: 13, sig: "warp" + c.vendor });
     }
     if (c.step === 4) {
@@ -201,7 +209,7 @@
       p.card({ key: "mx-card", corner: "tr", title: amd ? "One MFMA instruction" : "Why FP8 feeds faster", rows: amd
         ? [["Tile", "16 × 16, inner 4"], ["Accumulate", "FP16 in, FP32 out", true], ["Plain lane", "1 per thread"], ["FP8 vs FP16 peak", "2.61 vs 1.3 PF"]]
         : [["BF16 value", "2 bytes"], ["FP8 value", "1 byte"], ["FP8 throughput", "2× FP16 / BF16", true], ["Tensor Cores", "132 × 4 = 528"]], sig: "mc" + c.vendor });
-      p.pill({ key: "sm-p", at: [348, 212, 34], dx: 30, dy: 70, anchor: "start", text: amd ? ["4 Matrix Cores / CU", "1,216 per MI300X"] : ["4 Tensor Cores / SM", "528 per H100 SXM"], tone: "pass", fs: 13, sig: "mx" + c.vendor });
+      p.pill({ key: "sm-p", at: [348, 212, 34], dx: 90, dy: 60, anchor: "start", text: amd ? ["4 Matrix Cores / CU", "1,216 per MI300X"] : ["4 Tensor Cores / SM", "528 per H100 SXM"], tone: "pass", fs: 13, sig: "mx" + c.vendor });
     }
     if (c.step === 6) {
       drawSM(p, c, "occ");
@@ -216,11 +224,11 @@
         p.rect({ key: "oc-l0", x: x0, y: -118, w: 142, h: 20, tone: "kv", text: "32 KB", fs: 12 });
         p.rect({ key: "oc-l1", x: x0 + 146, y: -118, w: 142, h: 20, tone: "kv", text: "32 KB", fs: 12 });
       }
-      if (!amd) p.gauge({ key: "occ-g", at: [16, 266, 32], dx: -20, dy: 120, anchor: "end", value: o.pct, label: "occupancy", tone: "kv", sig: "og" + o.r });
+      if (!amd) p.gauge({ key: "occ-g", at: [12, 16, 26], dx: -60, dy: -30, anchor: "end", value: o.pct, label: "occupancy", tone: "kv", sig: "og" + o.r });
       p.card({ key: "occ-card", corner: "tr", title: "Register budget", rows: amd
         ? [["VGPR file per CU", "512 KiB"], ["Per wavefront", "64 × " + o.r + " × 4 B = " + o.per + " KiB"], ["Wavefronts that fit", "512 ÷ " + o.per + " = " + o.n, true], ["LDS per CU", "64 KB = 2 × 32 KB"]]
-        : [["Register file per SM", "64K × 4 B = 256 KB"], ["Per warp", "32 × " + o.r + " × 4 B = " + o.per + " KB"], ["Warps that fit", "256 ÷ " + o.per + " = " + o.n, true], ["Occupancy", o.n + " ÷ 64 = " + o.pct + "%", o.pct < 50 ? "stop" : "work"]], sig: "oc" + o.r + c.vendor });
-      p.pill({ key: "sm-p", at: [16, 266, 32], dx: -20, dy: 70, anchor: "end", text: [o.r + " regs / thread", "→ " + n + " " + (amd ? "waves" : "warps") + " fit"], tone: "kv", fs: 13, sig: "occ" + o.r + c.vendor });
+        : [["Register file / SM", "256 KB"], ["Per warp", "32 × " + o.r + " × 4 B = " + o.per + " KB"], ["Warps that fit", "256 ÷ " + o.per + " = " + o.n, true], ["Occupancy", o.n + " ÷ 64 = " + o.pct + "%", o.pct < 50 ? "stop" : "work"]], sig: "oc" + o.r + c.vendor });
+      p.pill({ key: "sm-p", ...(p.narrow ? { at: [16, 266, 32], dx: -20, dy: 70, anchor: "end" } : { at: [700, 280], dx: 0, dy: 0, anchor: "middle" }), text: [o.r + " regs / thread", "→ " + n + " " + (amd ? "waves" : "warps") + " fit"], tone: "kv", fs: 13, sig: "occ" + o.r + c.vendor });
     }
     if (c.step === 7) {
       drawSM(p, c, "recap");
@@ -237,7 +245,7 @@
     id: "gpu-cores",
     title: "Inside a GPU: thousands of small lanes",
     goal: "Go from intuition to mechanism: why a GPU has thousands of simple lanes, how a kernel's blocks reach SMs (CUs), how warps run in lockstep, why branches and registers matter, and what Tensor / Matrix Cores add.",
-    viewBox: (c) => (c.step === 0 ? "-260 -190 920 530" : c.step <= 2 ? "-480 -250 960 670" : c.step === 7 ? "-460 -230 900 590" : "-330 -230 840 590"),
+    viewBox: (c) => (c.step === 0 ? "-260 -190 920 530" : c.step <= 2 ? "-760 -250 1480 670" : c.step === 7 ? "-760 -230 1320 590" : c.step === 6 ? "-330 -230 1240 590" : "-330 -230 840 590"),
     compactViewBox: (c) => (c.step === 0 ? "-240 -90 480 620" : c.step <= 2 ? "-380 -250 760 690" : "-290 -230 640 590"),
     legend: [["Lanes (busy)", "#a84028"], ["SM / CU · scheduler", "#a87a25"], ["Tensor / Matrix Cores", "#2e7556"], ["Registers · shared · cache", "#356283"]],
     toggles: [
@@ -466,11 +474,11 @@
     }
     if (F.ic) p.block({ key: "m-ic", x: F.ic.x, y: F.ic.y, z: 0, w: 120, d: 120, h: 40, tone: "ink", top: "Inf. Cache", fs: 11, dim: dim("ic"), icon: "db", link: c.step === 3 ? undefined : 4 });
     const h = F.hbm;
-    p.block({ key: "m-hbm", x: h.x, y: h.y, z: 0, w: 160, d: 160, h: 12, tone: "base", label: ["HBM3"], fs: 11, dim: dim("hbm"), sig: "m-hbm" + c.vendor + dim("hbm"), link: c.step === 4 ? undefined : 5 });
+    p.block({ key: "m-hbm", x: h.x, y: h.y, z: 0, w: 160, d: 160, h: 20, tone: "base", label: ["HBM3"], fs: 11, dim: dim("hbm"), sig: "m-hbm" + c.vendor + dim("hbm"), link: c.step === 4 ? undefined : 5 });
     const cols = amd ? 4 : 3, sw = amd ? 30 : 40, sp = amd ? 36 : 48;
     for (let i = 0; i < v.stacks; i += 1) {
       // The stacks are real HBM packages, drawn as sprites on the HBM base (which stays a block for the floor checks).
-      p.sprite({ key: "m-st" + i, kind: "hbm", x: h.x + 10 + (i % cols) * sp, y: h.y + 12 + Math.floor(i / cols) * 74, z: 12, w: sw, d: 60, h: 46, tone: "kv", dim: dim("hbm"), state: dim("hbm") ? "idle" : "busy" });
+      p.sprite({ key: "m-st" + i, kind: "hbm", x: h.x + 10 + (i % cols) * sp, y: h.y + 12 + Math.floor(i / cols) * 74, z: 20, w: sw, d: 60, h: 46, tone: "kv", dim: dim("hbm"), state: dim("hbm") ? "idle" : "busy" });
     }
   }
 
@@ -488,12 +496,12 @@
         if (ws < T) p.rect({ key: `tl-w${i}-${j}`, x: x0 + ws * k, y, w: (Math.min(ws + 280, T) - ws) * k - 1, h: rowH, tone: "track" });
       }
     }
-    const yb = y0 + n * (rowH + gap) + 26;
+    const yb = y0 + n * (rowH + gap) + 40;
     p.caption({ key: "tl-b", at: [x0, yb - 8], text: many ? "lanes busy · always" : "lanes busy · rarely", fs: 12, anchor: "start", tone: many ? "pass" : "stop", sig: "tlb" + n });
     p.rect({ key: "tl-idle", x: x0, y: yb, w: W, h: 14, tone: "track" });
     const busy = many ? [[0, T]] : [[0, 40], [320, 360]];
     busy.forEach(([a, b], i) => p.rect({ key: "tl-busy" + i, x: x0 + a * k, y: yb, w: (b - a) * k - 1, h: 14, tone: "ink", sig: "busy" + n + i }));
-    p.caption({ key: "tl-key", at: [x0, yb + 36], text: "red: compute · dashed: waiting on memory", fs: 12, anchor: "start" });
+    p.caption({ key: "tl-key", at: [x0, yb + 42], text: "red: compute · dashed: waiting on memory", fs: 12, anchor: "start" });
   }
 
   function drawCoalesce(p, c, x0, y0, W) {
@@ -529,7 +537,7 @@
         ? [["VGPRs (drawer)", "512 KiB / CU"], ["LDS (shelf)", "64 KB / CU"], ["L2 (store room)", "4 MB / XCD"], ["Infinity Cache", "256 MB"], ["HBM3 (warehouse)", "192 GB · 5.3 TB/s", "kv"]]
         : [["Registers (drawer)", "256 KB / SM"], ["L1 + shared (shelf)", "256 KB / SM"], ["L2 (store room)", "50 MB / chip"], ["HBM3 (warehouse)", "80 GB · 3.35 TB/s", "kv"]], sig: "mc0" + c.vendor });
       p.pill({ key: "m-p-sm", at: anchor.regsEdge(F), dx: -40, dy: up, anchor: "end", text: ["small · fast", "private"], tone: "dark", fs: 13, sig: "s0" });
-      p.pill({ key: "m-p-hbm", at: [F.hbm.x + 160, F.hbm.y + 160, 12], dx: -20, dy: 70, anchor: "end", text: ["big · far", "shared by all"], tone: "kv", fs: 13, sig: "h0" });
+      p.pill({ key: "m-p-hbm", at: [F.hbm.x + 160, F.hbm.y + 160, 20], dx: -20, dy: 70, anchor: "end", text: ["big · far", "shared by all"], tone: "kv", fs: 13, sig: "h0" });
     }
     if (c.step === 1) {
       p.pill({ key: "m-p-sm", at: anchor.regsEdge(F), dx: -40, dy: up, anchor: "end", text: ["private per thread", v.regs], tone: "dark", fs: 13, sig: "s1" + c.vendor });
@@ -537,17 +545,17 @@
       const spill = [from, [from[0], from[1], 120], [to[0], to[1], 120], to];
       p.wire({ key: "m-spill", path: spill, state: "stop", sig: "spill" });
       p.travel({ path: spill, tone: "stop", label: "spill", duration: 1600, keep: false, r: 12 });
-      p.pill({ key: "m-p-hbm", at: anchor.hbm(F), dx: 40, dy: up + 20, anchor: "start", text: amd ? ["spill → off-chip", "memory: slow"] : ["spill → local memory", "off-chip: slow"], tone: "stop", fs: 13, sig: "h1" + c.vendor });
+      // HBM callouts sit right of the HBM base, not on the stack tops.
+      p.pill({ key: "m-p-hbm", at: [F.hbm.x + 160, F.hbm.y, 20], dx: 30, dy: 20, anchor: "start", text: amd ? ["spill → off-chip", "memory: slow"] : ["spill → local memory", "off-chip: slow"], tone: "stop", fs: 13, sig: "h1" + c.vendor });
       p.card({ key: "m-card", corner: "tr", title: "Registers per thread", rows: amd
         ? [["VGPR file per CU", "512 KiB"], ["32-bit slots", "131,072"], ["At 64 per thread", "2,048 threads", true], ["Need more?", "fewer waves, or spills", "stop"]]
         : [["Registers per SM", "64K × 32-bit"], ["Max threads per SM", "2,048"], ["Budget at full load", "64K ÷ 2,048 = 32", true], ["Need more?", "fewer warps, or spills", "stop"]], sig: "mc1" + c.vendor });
     }
     if (c.step === 2) {
-      const [hx, hy] = anchor.hbm(F);
       p.travel({ path: chain.slice().reverse(), tone: "kv", label: "x", duration: 1200, keep: false, r: 11 });
       for (let i = 0; i < 4; i += 1) p.travel({ path: [anchor.smem(F), anchor.lane(F, i)], tone: "pass", delay: 1300 + i * 120, duration: 700, keep: false, r: 9 });
       p.pill({ key: "m-p-sm", at: anchor.smemEdge(F), dx: -40, dy: up - 20, anchor: "end", text: ["one load, many readers", v.smemSize], tone: "pass", fs: 13, sig: "s2" + c.vendor });
-      p.pill({ key: "m-p-hbm", at: [hx, hy, 40], dx: 40, dy: up + 20, anchor: "start", text: ["loaded once", "from HBM"], tone: "kv", fs: 13 });
+      p.pill({ key: "m-p-hbm", at: [F.hbm.x + 160, F.hbm.y, 20], dx: 30, dy: 20, anchor: "start", text: ["loaded once", "from HBM"], tone: "kv", fs: 13 });
       p.card({ key: "m-card", corner: "tr", title: "Example: 32 × 32 tile", rows: [["Tile size", "1,024 × 4 B = 4 KB"], ["HBM reads per value", "1"], [(amd ? "LDS" : "Shared") + " reads per value", "32", true], ["HBM traffic", "÷ 32"]], sig: "mc2" + c.vendor });
     }
     if (c.step === 3) {
@@ -560,8 +568,8 @@
       else p.card({ key: "m-card", corner: "bl", title: "On-chip caches", rows: [["L2 per XCD", "4 MB"], ["L2 in total", "8 × 4 MB = 32 MB"], ["Infinity Cache", "256 MB", true]], sig: "mc3a" });
     }
     if (c.step === 4) {
-      p.travel({ path: chain.slice().reverse(), tone: "kv", label: "x", duration: 2600, keep: false, r: 11 });
-      p.pill({ key: "m-p-hbm", at: anchor.hbm(F), dx: 40, dy: up + 20, anchor: "start", text: [v.hbm + " · " + v.bw, "hundreds of cycles away"], tone: "kv", fs: 13, sig: "h4" + c.vendor });
+      p.travel({ path: chain.slice().reverse(), tone: "kv", duration: 2600, keep: false, r: 11 });
+      p.pill({ key: "m-p-hbm", at: [F.hbm.x + 160, F.hbm.y, 20], dx: 30, dy: 20, anchor: "start", text: [v.hbm + " · " + v.bw, "hundreds of cycles away"], tone: "kv", fs: 13, sig: "h4" + c.vendor });
       p.pill({ key: "m-p-sm", at: anchor.regsEdge(F), dx: -40, dy: up, anchor: "end", text: ["lane waits", "for the data"], tone: "stop", fs: 13, sig: "s4" });
       p.card({ key: "m-card", corner: amd ? "bl" : "tr", title: "Read all of HBM once", rows: amd
         ? [["Capacity", "192 GB"], ["Bandwidth", "5.3 TB/s"], ["Time", "192 ÷ 5,300 GB/s ≈ 36 ms", true]]
@@ -574,7 +582,7 @@
       const n = many ? 8 : 1;
       p.flow({ path: [anchor.hbm(F), anchor.regs(F)], tone: "kv", count: many ? 8 : 1, period: 2400 });
       p.gauge({ key: "m-g", at: anchor.smFront(F), dx: 40, dy: 50, anchor: "start", value: many ? 100 : 12, label: "lanes busy", tone: many ? "pass" : "stop", sig: "g5" + n });
-      p.card({ key: "m-card", corner: "tr", title: "How many " + v.warps + "?", rows: [["Compute burst", "40"], ["Memory wait", "280"], ["To cover the wait", "(40 + 280) ÷ 40 = 8", true], ["Resident now", String(n), many ? "pass" : "stop"]], sig: "mc5" + n + c.vendor });
+      p.card({ key: "m-card", corner: "tr", title: v.warps[0].toUpperCase() + v.warps.slice(1) + " needed", rows: [["Compute burst", "40"], ["Memory wait", "280"], ["To cover the wait", "(40 + 280) ÷ 40 = 8", true], ["Resident now", String(n), many ? "pass" : "stop"]], sig: "mc5" + n + c.vendor });
     }
     if (c.step === 6) {
       const x0 = p.narrow ? -220 : -430, W = p.narrow ? 440 : 470;
@@ -589,7 +597,7 @@
     if (c.step === 7) {
       p.pill({ key: "m-p-sm", at: anchor.regsEdge(F), dx: -40, dy: up, anchor: "end", text: ["registers + " + (amd ? "LDS" : "shared"), "tiny, fast, inside"], tone: "dark", fs: 13, sig: "s7" + c.vendor });
       p.pill({ key: "m-p-l2", at: anchor.l2Back(F), dx: 0, dy: up, text: ["caches catch reuse", "automatically"], tone: "dark", fs: 13 });
-      p.pill({ key: "m-p-hbm", at: [F.hbm.x + 160, F.hbm.y + 160, 12], dx: -20, dy: 70, anchor: "end", text: ["huge, wide, far:", "hide it, reuse it"], tone: "kv", fs: 13 });
+      p.pill({ key: "m-p-hbm", at: [F.hbm.x + 160, F.hbm.y + 160, 20], dx: -20, dy: 70, anchor: "end", text: ["huge, wide, far:", "hide it, reuse it"], tone: "kv", fs: 13 });
       p.card({ key: "m-card", corner: "tr", title: "Three tricks", rows: [["Many resident " + v.warps, "hide the wait"], ["Coalesced loads", "fewer transactions"], ["Tiles in " + v.smem, "reuse 32×", true]], sig: "mc7" + c.vendor });
     }
   }
@@ -598,7 +606,7 @@
     id: "gpu-memory",
     title: "GPU memory: hiding the wait",
     goal: "Climb the GPU memory ladder from registers to HBM on H100 and MI300X, then see the three tricks fast kernels use: many resident warps, coalesced loads and tiles reused from shared memory.",
-    viewBox: (c) => (panelStep(c) ? "-450 -250 960 580" : c.vendor === "amd" ? "-500 -250 1000 600" : "-450 -230 900 560"),
+    viewBox: (c) => (panelStep(c) ? "-450 -250 960 580" : c.vendor === "amd" ? "-500 -250 1340 600" : "-450 -230 1270 560"),
     compactViewBox: (c) => (panelStep(c) ? "-250 -250 500 760" : c.vendor === "amd" ? "-250 -220 500 680" : "-250 -220 500 600"),
     legend: [["Lanes", "#a84028"], ["Registers", "#a87a25"], ["Shared / LDS · L1", "#2e7556"], ["L2 · Infinity Cache", "#3a3439"], ["HBM", "#356283"]],
     toggles: [

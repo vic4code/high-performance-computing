@@ -113,7 +113,7 @@
         view: "board", kind: "h100", focus: "die", plate: ["H", "100"], hi: [0],
         product: "H100", seg: "H", mean: "H = Hopper architecture",
         cmp: "A100 = Ampere · B200 = Blackwell · L40S = Ada", check: "The digits only separate models",
-        pill: ["Hopper: one GH100 die", "the letter = generation"], at: "die",
+        pill: ["H = Hopper generation", "one GH100 die"], at: "die",
         title: "The leading letter is the architecture",
         copy: "NVIDIA's data-center names lead with the architecture: A100 is Ampere, H100 and H200 are Hopper, B200 is Blackwell, B300 is Blackwell Ultra, and Vera Rubin comes next. The rule has exceptions: L40S starts with L but is an Ada Lovelace part. The architecture fixes the instruction set, the number formats the Tensor Cores support and the NVLink generation, so decode it before comparing any other number.",
       },
@@ -358,7 +358,7 @@
       const sw = i === 1;
       const h = sw ? 40 : 64;
       // Trays stacked as in the rack: compute trays are servers, the middle tier is the switch trays.
-      p.sprite({ key: "pn-slab" + i, kind: sw ? "switch" : "server", x: 220, y: 100, z, w: 160, d: 120, h, tone: sw ? "pass" : "active", state: "busy", label, labelAt: "face", fs: 12, sig: c.vendor + "slab" + i, link: sw ? undefined : 5 });
+      p.sprite({ key: "pn-slab" + i, kind: sw ? "switch" : "server", x: 220, y: 100, z, w: 160, d: 120, h, tone: sw ? "pass" : "active", state: "busy", label: i === 2 ? undefined : label, labelAt: "face", fs: 12, sig: c.vendor + "slab" + i, link: sw ? undefined : 5 });
       z += h + 6;
     });
   }
@@ -389,7 +389,7 @@
       return;
     }
     if (e.form === "nvidia") {
-      p.sprite({ key: "pn-alt", kind: "gpu-card", x: 40, y: 140, z: 12, w: 120, d: 40, h: 56, tone: "base", label: ["NVL", "card"], labelAt: "face", fs: 12, sig: sig("nvl") });
+      p.sprite({ key: "pn-alt", kind: "gpu-card", x: 40, y: 140, z: 12, w: 120, d: 40, h: 56, tone: "base", sig: sig("nvl") });
     } else if (e.form === "amd") {
       p.sprite({ key: "pn-alt", kind: "cooling", x: 40, y: 80, z: 12, w: 120, d: 120, h: 44, tone: "base", label: ["MI350X", "air"], labelAt: "face", fs: 12, sig: sig("air") });
     } else if (k.cpu) {
@@ -399,7 +399,7 @@
     const n = k.dies.length;
     k.dies.forEach((t, i) => {
       const cpuDie = k.cpuDie && i === 0;
-      p.block({ key: "pn-die" + i, x: n === 1 ? 270 : 270 + i * 54, y: 90, z: 20, w: n === 1 ? 100 : 46, d: 100, h: 18, tone: cpuDie ? "work" : "ink", dim: cpuDie ? dim("cpu") : dim("die") && f !== "isa" && f !== "form", top: t, fs: 11, sig: sig("die" + t), link: cpuDie ? 5 : 2 });
+      p.block({ key: "pn-die" + i, x: n === 1 ? 270 : 270 + i * 54, y: 90, z: 20, w: n === 1 ? 100 : 46, d: 100, h: 18, tone: cpuDie ? "work" : "ink", dim: cpuDie ? dim("cpu") : dim("die") && f !== "isa" && f !== "form", top: f === "isa" || (n > 1 && !k.cpuDie) ? null : t, fs: 11, sig: sig("die" + t), link: cpuDie ? 5 : 2 });
     });
     const rows = k.hbm === 6 ? [62, 122, 182] : [52, 98, 144, 190];
     for (let i = 0; i < k.hbm; i += 1) {
@@ -409,16 +409,16 @@
       // A ghost slot is an empty (disabled) stack, so it stays an outline block.
       if (ghost) p.block(hb); else p.sprite({ ...hb, kind: "hbm", h: 22 });
     }
-    if (!e.zone) p.block({ key: "pn-link", x: 200, y: 248, z: 12, w: 240, d: 24, h: 6, tone: "pass", dim: !all, top: k.link, fs: 11, sig: sig("link"), icon: "lane", link: 6 });
+    if (!e.zone) p.block({ key: "pn-link", x: 200, y: 248, z: 12, w: 240, d: 24, h: 6, tone: "pass", dim: !all, fs: 11, sig: sig("link"), icon: "lane", link: 6 });
     if (k.cold && (f === "form" || all)) p.block({ key: "pn-cold", x: 262, y: 82, z: 38, w: 116, d: 116, h: 8, tone: "kv", top: f === "form" ? "liquid" : null, fs: 11, sig: sig("cold") });
-    if (f === "isa" || all) p.block({ key: "pn-isa", x: 280, y: 94, z: k.cold && all ? 46 : 38, w: 80, d: 44, h: 8, tone: "kv", top: e.isa, fs: 11, sig: sig("isa" + e.isa) });
+    if (f === "isa" || all) p.block({ key: "pn-isa", x: 280, y: 94, z: k.cold && all ? 46 : 38, w: 80, d: 44, h: 8, tone: "kv", top: f === "isa" ? e.isa : null, fs: 11, sig: sig("isa" + e.isa) });
   }
 
   L["product-names"] = {
     id: "product-names",
     title: "Decode a GPU product name",
     goal: "Read any accelerator name slot by slot: product line, architecture, variant, memory, built-in CPU, system and the ID the compiler really sees, for NVIDIA, AMD and Intel.",
-    viewBox: "-340 -290 940 700",
+    viewBox: "-340 -290 1240 700",
     compactViewBox: "-300 -450 780 860",
     legend: [["Decoded segment", "#a84028"], ["Memory / compiler ID", "#356283"], ["CPU", "#a87a25"], ["Link / switch", "#2e7556"]],
     toggles: [{ id: "vendor", label: "Vendor", options: [["nvidia", "NVIDIA"], ["amd", "AMD"], ["intel", "Intel"]] }],
@@ -453,11 +453,14 @@
           p.gauge({ key: "pn-g", at: [216, 200, 36], dx: -200, dy: 140, anchor: "end", value: CAPACITY[c.vendor], max: 432, text: CAPACITY[c.vendor] + " GB", label: "capacity", tone: "kv", sig: "cap" + c.vendor });
           p.flow({ path: [[234, 116, 36], [320, 140, 38]], tone: "kv", count: 3, period: 1600 });
         }
-        if (e.focus === "form" && POWER[c.vendor]) p.gauge({ key: "pn-g", at: [320, 140, 30], dx: -120, dy: 200, anchor: "end", value: POWER[c.vendor][0], max: 1400, text: POWER[c.vendor][1], label: "power", tone: "work", sig: "pw" + c.vendor });
+        if (e.focus === "form" && POWER[c.vendor]) p.gauge({ key: "pn-g", at: [320, 140, 30], dx: p.narrow ? -120 : 290, dy: p.narrow ? 200 : 120, anchor: p.narrow ? "end" : "start", value: POWER[c.vendor][0], max: 1400, text: POWER[c.vendor][1], label: "power", tone: "work", sig: "pw" + c.vendor });
         if (e.focus === "cpu") p.flow({ path: e.kind === "apu" ? [[293, 140, 38], [347, 140, 38]] : [[100, 140, 40], [320, 140, 38]], tone: "work", count: 3, period: 1600 });
       }
-      if (c.step < 7) {
-        const rows = DECODE[c.vendor].slice(0, c.step + 1).map(([a, b], i) => [a, b, i === c.step ? "kv" : undefined]);
+      // Step 7 (software ID): seven full rows only fit as a cut legend note, so the six earlier
+      // slots fold into one summary row and the new row (compiler target) stays highlighted.
+      if (c.step <= 6) {
+        const all = DECODE[c.vendor].slice(0, c.step + 1).map(([a, b], i) => [a, b, i === c.step ? "kv" : undefined]);
+        const rows = c.step === 6 ? [["Earlier slots", c.step + " decoded"], all[c.step]] : all;
         p.card({ key: "pn-card", title: "Decoded so far", rows, corner: "tr", at: p.compact ? (p.narrow ? [330, -330] : [450, -260]) : undefined, sig: "card" + c.vendor + c.step });
       }
     },
@@ -572,9 +575,9 @@
     id: "bottlenecks",
     title: "Where a GPU job waits",
     goal: "Walk the data path from disk to the network and see, for training, prefill and decode, which stage limits the job, what the symptom looks like and which tool proves it.",
-    viewBox: "-480 -230 1040 640",
+    viewBox: "-480 -230 1240 640",
     compactViewBox: "-300 -390 600 740",
-    legend: [["Current stage", "#a84028"], ["Bites hard (recap)", "#9f2b26"], ["Medium (recap)", "#a87a25"], ["Low (recap)", "#2e7556"]],
+    legend: [["Current stage", "#a84028"], ["Recap: high", "#9f2b26"], ["Recap: medium", "#a87a25"], ["Recap: low", "#2e7556"]],
     toggles: [{ id: "workload", label: "Workload", options: [["training", "Training"], ["prefill", "Prefill"], ["decode", "Decode"]] }],
     steps: [
       {
@@ -692,11 +695,13 @@
         // A meter for how hard this stage bites the chosen workload (teaching judgement, not a measurement).
         const b = s.bite[c.workload];
         const up = ["storage", "cpu", "pcie", "hbm", "compute"].includes(stage);
-        const side = stage === "scaleup" && !p.narrow;
-        p.gauge({ key: "bn-g", at: side ? T("gpu") : anchorFor[stage], dx: side ? -230 : stage === "power" ? 0 : 30, dy: side ? 128 : up || stage === "scaleout" || (stage === "power" && !p.narrow) ? -100 : 100, anchor: stage === "power" ? "start" : "middle", value: BITE_VALUE[b], text: b, label: s.name + " · " + WL[c.workload], tone: BITE_TONE[b], sig: stage + c.workload });
+        // Compute, scale-up and scale-out: the meter sits in the free space right of the GPU, off the wires and the NIC.
+        const side = (stage === "scaleup" || stage === "scaleout" || stage === "compute") && !p.narrow;
+        p.gauge({ key: "bn-g", at: side ? T("gpu") : anchorFor[stage], dx: side ? 110 : stage === "power" ? 0 : 30, dy: side ? 70 : up || stage === "scaleout" || (stage === "power" && !p.narrow) ? -100 : 100, anchor: side || stage === "power" ? "start" : "middle", value: BITE_VALUE[b], text: b, label: s.name + " · " + WL[c.workload], tone: BITE_TONE[b], sig: stage + c.workload });
       }
+      // Recap: "scale-up/out" keeps the card narrow enough to clear the peer GPU.
       const card = recap
-        ? ["Bites for " + WL[c.workload], ["high", "medium", "low"].map((lvl) => [cap(lvl), BN_KEYS.filter((k) => BN[k].bite[c.workload] === lvl).map((k) => BN_SHORT[k]).join(", ") || "none", lvl === "high" ? "stop" : undefined])]
+        ? ["Bites for " + WL[c.workload], ["high", "medium", "low"].map((lvl) => [cap(lvl), BN_KEYS.filter((k) => BN[k].bite[c.workload] === lvl).map((k) => BN_SHORT[k]).join(", ").replace("scale-up, scale-out", "scale-up/out") || "none", lvl === "high" ? "stop" : undefined])]
         : ["Worksheet · " + s.name, BN_CARD[stage]];
       p.card({ key: "bn-card", title: card[0], rows: card[1], corner: "br", at: p.compact ? (p.narrow ? [240, -330] : [480, -200]) : undefined, sig: "card" + c.step + (recap ? c.workload : "") });
     },
@@ -871,7 +876,7 @@
   function opLayout(p) {
     return p.narrow
       ? { X0: -240, Y0: -80, X1: -60, Y1: -180, chart: { u0: -240, u1: 60, v0: -335, v1: -205 } }
-      : { X0: -160, Y0: -40, X1: 40, Y1: -160, chart: { u0: -455, u1: -175, v0: -215, v1: -45 } };
+      : { X0: -160, Y0: -40, X1: 80, Y1: -40, chart: { u0: -455, u1: -175, v0: -215, v1: -45 } };
   }
 
   function drawRoofline(p, c, F) {
@@ -885,8 +890,10 @@
     p.wire({ key: "op-roof-mem", path: [isoPt(u0, v1 - 6), isoPt(ridgeU, roofV)], state: memHot ? "flow" : "done", width: "wide", sig: "rm" + memHot });
     p.wire({ key: "op-roof-cmp", path: [isoPt(ridgeU, roofV), isoPt(u1, roofV)], state: compHot ? "flow" : "done", width: "wide", sig: "rc" + compHot });
     p.caption({ key: "op-cap-x", at: [u1, v1 + 24], text: "FLOP per byte →", fs: 12, anchor: "end", sig: "cx" });
-    p.caption({ key: "op-cap-mem", at: [u0 + 6, roofV + 4], text: "HBM roof", tone: memHot ? "active" : null, fs: 12, anchor: "start", sig: "cm" + memHot });
-    p.caption({ key: "op-cap-cmp", at: [u1, roofV - 12], text: "compute roof", tone: compHot ? "active" : null, fs: 12, anchor: "end", sig: "cc" + compHot });
+    // Roof names sit clear of the wires and of the dots' paths: "HBM roof" in the empty corner above
+    // the slope, "compute roof" under its line, well below the compute dot.
+    p.caption({ key: "op-cap-mem", at: [u0 - 6, v0 + 40], text: "HBM roof", tone: memHot ? "active" : null, fs: 12, anchor: "start", sig: "cm" + memHot });
+    p.caption({ key: "op-cap-cmp", at: [u1 + 8, roofV + 56], text: "compute roof", tone: compHot ? "active" : null, fs: 12, anchor: "end", sig: "cc" + compHot });
     const pts = {
       idle: [u0 + (ridgeU - u0) * 0.3, v1 - 18],
       memory: [u0 + (ridgeU - u0) * 0.55, v1 - (v1 - roofV) * 0.55 + 4],
@@ -897,7 +904,7 @@
       p.travel({ path: [isoPt(u0, v1), isoPt(...pts.memory)], tone: "kv", label: "", keep: true, r: 8 });
       p.travel({ path: [isoPt(u0, v1), isoPt(...pts.compute)], tone: "active", label: "", keep: true, r: 8, delay: 300 });
     } else if (which === "comm" || which === "capacity") {
-      p.caption({ key: "op-cap-off", at: [u1, roofV + (v1 - roofV) * 0.5], text: which === "comm" ? "time spent in links" : "does not fit: OOM", tone: "stop", fs: 12, anchor: "end", sig: "off" + which });
+      p.caption({ key: "op-cap-off", at: [u1, v1 - 18], text: which === "comm" ? "time in links" : "out of memory", tone: "stop", fs: 12, anchor: "end", sig: "off" + which });
     } else if (which) {
       const end = step === 6 ? [pts.memory[0] + (ridgeU - u0) * 0.3, pts.memory[1] - (v1 - roofV) * 0.3] : pts[which];
       p.travel({ path: [isoPt(u0, v1), isoPt(...end)], tone: which === "memory" ? "kv" : "active", label: "", keep: true, r: 8 });
@@ -908,7 +915,7 @@
     id: "optimization-playbook",
     title: "Choose an optimization: the trade-off map",
     goal: "Classify the bottleneck first, then pick the technique that fits your goal (latency, throughput or cost), knowing what each one gains and what it costs.",
-    viewBox: "-480 -260 1100 650",
+    viewBox: "-480 -260 1180 650",
     compactViewBox: "-280 -440 560 740",
     legend: [["Current class", "#a84028"], ["Pick for this goal", "#2e7556"], ["Memory roof / data", "#356283"], ["Other option", "#8c7a6a"]],
     toggles: [{ id: "goal", label: "Goal", options: [["latency", "Latency"], ["throughput", "Throughput"], ["cost", "Cost"]] }],
@@ -997,7 +1004,7 @@
         p.block({ key: "op-cls-" + id, x: F.X0 + 80 * i, y: F.Y0 + 80 * i, z: 0, w: 120, d: 40, h: 16, tone, dim: !hot && c.step !== 0, top: label, fs: 12, sig: id + tone + hot, icon: CLASS_ICON[id], link: i + 2 });
       });
       const sheet = OP_CARD[c.step](c);
-      p.card({ key: "op-card", title: sheet[0], rows: sheet[1], corner: "br", at: p.compact ? (p.narrow ? [200, 270] : [500, 330]) : undefined, sig: "card" + c.step + c.goal });
+      p.card({ key: "op-card", title: sheet[0], rows: sheet[1], corner: "tr", at: p.compact ? (p.narrow ? [200, 270] : [500, 330]) : undefined, sig: "card" + c.step + c.goal });
       const gz = OP_GAUGE[c.step];
       // Wider screens: the meter sits under the class column (a leader from a class would cross the
       // labels below it); phones keep it next to the class.
@@ -1006,10 +1013,11 @@
       if (recap) {
         RECAP[c.goal].forEach((name, i) => {
           const q = pickAt(i);
-          p.block({ key: "op-pick" + i, x: q.x, y: q.y, z: 0, w: 120, d: 40, h: 30, tone: "pass", top: name, fs: 12, sig: c.goal + name });
+          // Wider than the class blocks so names such as "Tuned GEMM" fit on the top face.
+          p.block({ key: "op-pick" + i, x: q.x, y: q.y, z: 0, w: 160, d: 40, h: 30, tone: "pass", top: name, fs: 12, sig: c.goal + name });
         });
         const q = pickAt(0);
-        p.pill({ key: "op-p0", at: [q.x + 120, q.y + 20, 30], dx: p.narrow ? 0 : 70, dy: p.narrow ? -90 : -60, anchor: p.narrow ? "middle" : "start", text: ["Goal: " + c.goal, "one pick per class"], tone: "pass", fs: 12, sig: "rp" + c.goal });
+        p.pill({ key: "op-p0", at: [q.x + 160, q.y + 20, 30], dx: p.narrow ? 0 : 70, dy: p.narrow ? -90 : -60, anchor: p.narrow ? "middle" : "start", text: ["Goal: " + c.goal, "one pick per class"], tone: "pass", fs: 12, sig: "rp" + c.goal });
         return;
       }
       o.cards.forEach((card, j) => {

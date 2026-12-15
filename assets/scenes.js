@@ -904,6 +904,14 @@
   }
 
   /* Painter: drawing helpers bound to one render pass. */
+  // Marker text for the list under the diagram: lines joined by " · ", except after a line that
+  // already ends in a colon or other separator ("Register budget:" + "64 per thread").
+  function joinLines(lines) {
+    // A line that ends in a joiner, or a next line that starts in lower case, continues one phrase
+    // ("Calibrate" + "scales", "ZeRO /" + "FSDP"); otherwise the lines are separate facts.
+    return lines.reduce((out, line, i) => (i === 0 ? line : /[:=·→,/+&-]\s*$/.test(out) || /^[a-z(]/.test(line) ? out + " " + line : out + " · " + line), "");
+  }
+
   class Painter {
     constructor(group, scene) {
       this.g = group;
@@ -1163,8 +1171,8 @@
 
     /* Phones: a numbered marker in the scene; its text goes to the list under the diagram. */
     marker({ key, at, xy, dx = 0, dy = 0, lines, tone = "dark", sig, leader = true }) {
-      const n = this.callouts.length + 1;
-      this.callouts.push({ n, text: lines.join(" · "), tone });
+      const n = this.callouts.filter((c) => c.n).length + 1;
+      this.callouts.push({ n, text: joinLines(lines), tone });
       const [ax, ay] = xy ?? this.mapAt(at);
       const r = this.min * 0.82;
       const len = Math.hypot(dx, dy);
@@ -1292,13 +1300,21 @@
        row that matters highlighted, e.g. the arithmetic behind the step. Phones list it under the
        diagram as a numbered note. corner: "tl", "tr", "bl" or "br". */
     card({ key, title, rows, corner = "tr", at, fs = 12.5, sig, width: minWidth = 0 }) {
+      // A corner card that covered a label is moved to another corner before it is ever numbered.
+      corner = (!at && this.scene.cardCorner?.get(key)) || corner;
       const flat = rows.map(([a, b]) => (b === undefined || b === "" ? a : /^[≈=<>~≥≤→×÷+]/.test(String(b)) ? a + " " + b : a + " = " + b));
       const sigText = sig ?? [title, ...flat].join("|");
       const anchorAt = at ?? null;
       if (this.compact || this.scene.asMarker?.has(key) || !this.box) {
-        const [bx, by, bw, bh] = this.box ?? this.scene.frame ?? [0, 0, 0, 0];
-        const xy = anchorAt ? this.mapAt(anchorAt) : [corner.includes("r") ? bx + bw - 40 : bx + 40, corner.includes("b") ? by + bh - 40 : by + 40];
-        return this.marker({ key, xy, lines: [title + ":", ...flat], tone: "light", sig: sigText, leader: false });
+        // A card points at nothing in the drawing, so it becomes an unnumbered note under the diagram
+        // (a number in an empty corner reads as a bug). An empty keyed group keeps its change signal.
+        if (!anchorAt) {
+          this.callouts.push({ n: 0, key, title, text: flat.join(" · "), tone: "light" });
+          const g = this.group(key, sigText);
+          g.setAttribute("class", "sa-note-anchor");
+          return g;
+        }
+        return this.marker({ key, xy: this.mapAt(anchorAt), lines: [title + ":", ...flat], tone: "light", sig: sigText, leader: false });
       }
       const size = Math.max(fs * this.fs, this.min);
       const lineH = size * 1.55;
@@ -1306,12 +1322,13 @@
       const valueW = Math.max(0, ...rows.map(([, b]) => String(b ?? "").length)) * size * 0.6;
       const width = Math.max(minWidth, title.length * size * 0.66 + size * 2, labelW + valueW + size * 3);
       const height = size * 1.4 + lineH * (rows.length + 1) + size * 0.3;
-      const [bx, by, bw, bh] = this.box;
+      const [bx, by, bw, bh] = this.scene.cardBox ?? this.box;
       let x = corner.includes("r") ? bx + bw - width - 10 : bx + 10;
       let y = corner.includes("b") ? by + bh - height - 10 : by + 10;
       if (anchorAt) { [x, y] = this.mapAt(anchorAt); x = Math.max(bx + 6, Math.min(bx + bw - width - 6, x)); y = Math.max(by + 6, Math.min(by + bh - height - 6, y)); }
       const g = this.group(key, sigText);
       g.setAttribute("class", "sa-pill sa-card");
+      if (!anchorAt) g.dataset.corner = corner;
       svg("rect", { class: "sa-card-box", x: round(x), y: round(y), width: round(width), height: round(height), rx: 10 }, g);
       const head = this.tag(svg("text", { class: "sa-card-title", x: round(x + size), y: round(y + size * 1.5), "font-size": size * 0.92 }, g), key);
       head.textContent = title.toUpperCase();
@@ -1523,6 +1540,8 @@
       this.floorOrigin = painter.footprint?.corner;
       // Numbered markers go on top of everything drawn after them (wires, leaders, later blocks).
       group.append(...group.querySelectorAll(":scope > .sa-namepill")); // sprite names, under the markers
+      // Worksheet cards float over the drawing: a block drawn later must not hide the card's title.
+      group.append(...group.querySelectorAll(":scope > .sa-card"));
       group.append(...group.querySelectorAll(".sa-marker"));
       this.layer.replaceWith(group);
       this.layer = group;
@@ -1942,6 +1961,10 @@
     calloutList.setAttribute("aria-label", "Labels in the diagram");
     calloutList.hidden = true;
     sceneHost.append(calloutList);
+    // Wide screens give the list a fixed band (the diagram keeps one size): when it holds more than
+    // fits, its bottom edge fades until it is scrolled to the end, so a cut line reads as "scroll".
+    const markMore = () => calloutList.classList.toggle("sa-more", calloutList.scrollHeight - calloutList.scrollTop - calloutList.clientHeight > 2);
+    calloutList.addEventListener("scroll", markMore, { passive: true });
     const caption = html("div", "sa-step-caption");
     caption.setAttribute("aria-hidden", "true");
     const captionTitle = html("strong");
@@ -2104,6 +2127,9 @@
         box = [v0 * ROT.u - 30, u0 * ROT.v - 20, h * ROT.u + 60, w * ROT.v + 40].map(Math.round).join(" ");
       }
       box = String(resolve(box, c));
+      // The view on screen right now (mid-glide on a fast click), so the next glide starts from it.
+      const shownBox = scene.svgEl.getAttribute("viewBox");
+      stopCamera();
       scene.declaredBox = box;
       scene.svgEl.setAttribute("viewBox", box);
       if (scene.compact) sceneHost.classList.add("sa-compact");
@@ -2119,23 +2145,59 @@
       scene.box = scene.compact ? null : box.split(/\s+/).map(Number);
       scene.frame = box.split(/\s+/).map(Number); // the lesson's own frame, also on phones (card markers)
       scene.asMarker = new Set();
+      scene.cardCorner = new Map();
+      // Corner cards use the area the drawing really shows: when the diagram card is wider (or
+      // taller) than the lesson's frame, the empty side bands are free room (capped at 40% more).
+      scene.cardBox = null;
+      if (scene.box) {
+        const r = scene.svgEl.getBoundingClientRect(), [fx, fy, fw, fh] = scene.box;
+        const a = r.height ? r.width / r.height : 0;
+        if (a > (fw / fh) * 1.02) { const vw = Math.min(fh * a, fw * 1.4); scene.cardBox = [fx - (vw - fw) / 2, fy, vw, fh]; }
+        else if (a && a < (fw / fh) / 1.02) { const vh = Math.min(fw / a, fh * 1.4); scene.cardBox = [fx, fy - (vh - fh) / 2, fw, vh]; }
+      }
       const previous = relayout ? scene.stepPrev : scene.prev;
       scene.prev = previous;
       // Fast clicking: finish whatever the last step was still doing before measuring, so moves never
       // stack up and the reader is never made to wait.
       scene.svgEl.getAnimations?.({ subtree: true }).forEach((a) => { if (a.id === "sa-move" || a.id === "sa-exit" || a.animationName === "sa-enter") a.finish(); });
       const flip = relayout ? scene.stepFlip : animate && !motion.matches && previous.size > 0 ? snapshotKeys() : null;
-      if (animate && !relayout) Object.assign(scene, { stepPrev: previous, stepFlip: flip, stepAt: performance.now() });
+      if (animate && !relayout) Object.assign(scene, { stepPrev: previous, stepFlip: flip, stepAt: performance.now(), stepFromBox: flip ? shownBox : null });
       // Later layout passes compare against the previous step too, so change highlights survive.
       const redraw = () => { scene.prev = previous; scene.render((painter) => def.draw(painter, c), animate); };
       scene.render((painter) => def.draw(painter, c), animate);
       // Wider screens: a callout box that would cover another label becomes a numbered marker
       // (its text goes to the list under the diagram). Repeat until no callout covers a label.
       if (!scene.compact) {
-        for (let pass = 0; pass < 3; pass += 1) {
-          const covering = coveringPills();
-          if (!covering.length) break;
-          covering.forEach((k) => scene.asMarker.add(k));
+        // A worksheet card in a corner first tries the other corners (a number in an empty corner
+        // with the whole card as a paragraph under the diagram reads as a bug); other callouts, and a
+        // card that covers a label in every corner, become numbered markers.
+        // A corner card that hides a large part of the drawing (blocks, sprites, people, bars) also
+        // tries the other corners; when every corner covers some drawing, it keeps the corner that
+        // covers the least.
+        const corners = ["tl", "tr", "br", "bl"];
+        const tried = new Map(), cover = new Map(), settled = new Set();
+        for (let pass = 0; pass < 9; pass += 1) {
+          const covering = new Set(coveringPills());
+          scene.layer.querySelectorAll(".sa-card[data-corner]").forEach((card) => {
+            const k = card.dataset.key;
+            if (!k || settled.has(k) || covering.has(k)) return;
+            const share = drawingCover(card);
+            const seen = cover.get(k) ?? new Map();
+            seen.set(card.dataset.corner, share);
+            cover.set(k, seen);
+            if (share > 0.12) covering.add(k);
+          });
+          if (!covering.size) break;
+          covering.forEach((k) => {
+            const card = scene.layer.querySelector(`.sa-card[data-key="${CSS.escape(k)}"][data-corner]`);
+            const seen = card && (tried.get(k) ?? new Set([card.dataset.corner]));
+            const free = card && corners.find((c) => !seen.has(c));
+            if (free) { seen.add(free); tried.set(k, seen); scene.cardCorner.set(k, free); return; }
+            const shares = cover.get(k);
+            const best = shares && [...shares].sort((a, b) => a[1] - b[1])[0];
+            if (best) { scene.cardCorner.set(k, best[0]); settled.add(k); }
+            else scene.asMarker.add(k);
+          });
           redraw();
         }
       }
@@ -2172,6 +2234,10 @@
       stackMarkers(scene.layer);
       if (flip) settleMotion(flip);
       scene.drawnScale = sceneScale();
+      // All layout above used the new view. If the step framed the drawing differently, glide the
+      // view from the old frame to the new one with the moves, instead of cutting to it.
+      // A redraw during a glide carries on from the view on screen.
+      if (flip && scene.stepFromBox) glideCamera(relayout ? shownBox : scene.stepFromBox);
       // Outer outlines (block faces, sprite shells) scale with the stage: about 2.2 px when the
       // drawing is 823 px wide (a 1440 px window), never thinner than 1.3 px or wider than 2.8 px.
       // Written in view-box units (--sa-ow) because these strokes are not non-scaling.
@@ -2179,13 +2245,17 @@
       const drawnWidth = scene.svgEl.getBoundingClientRect().width || window.innerWidth * 0.57;
       const outlinePx = Math.max(1.3, Math.min(2.8, 2.2 * drawnWidth / 823));
       if (unitPx > 0) scene.svgEl.style.setProperty("--sa-ow", String(Math.round(outlinePx / unitPx * 100) / 100));
-      calloutList.replaceChildren(...scene.callouts.map(({ n, text, tone }) => {
+      // Numbered labels first, then notes (worksheet cards that had no free corner), which have no number.
+      calloutList.replaceChildren(...[...scene.callouts].sort((a, b) => (a.n ? 0 : 1) - (b.n ? 0 : 1)).map(({ n, key, title, text, tone }) => {
         const li = html("li");
         li.dataset.tone = tone;
-        li.append(html("b", null, String(n)), html("span", null, text));
+        if (n) li.append(html("b", null, String(n)), html("span", null, text));
+        else { li.classList.add("sa-note"); if (key) li.dataset.key = key; li.append(html("strong", null, title), html("span", null, text)); }
         return li;
       }));
       calloutList.hidden = !scene.callouts.length;
+      calloutList.scrollTop = 0;
+      requestAnimationFrame(markMore);
       status.textContent = resolve(def.status, c) ?? "";
       const pairs = def.readouts(c);
       rows.replaceChildren(...pairs.map(([label, value, tone]) => {
@@ -2250,13 +2320,24 @@
         const raw = node.getBoundingClientRect();
         if (!raw.width) return;
         const b = toScene(raw);
-        // A big change in size is a different shape, not a move: let it glow in place.
-        if (Math.abs(b.w - was.w) > Math.max(24, was.w * 0.35) || Math.abs(b.h - was.h) > Math.max(24, was.h * 0.35)) return;
         const dx = was.x - b.x;
         const dy = was.y - b.y;
-        if (Math.hypot(dx, dy) < 2 || Math.hypot(dx, dy) > 700) return;
+        const resized = Math.abs(b.w - was.w) > 3 || Math.abs(b.h - was.h) > 3;
+        if (!resized && (Math.hypot(dx, dy) < 2 || Math.hypot(dx, dy) > 2000)) return;
         moved.add(node);
-        node.animate?.([{ transform: `translate(${round(dx)}px,${round(dy)}px)` }, { transform: "translate(0px,0px)" }], { duration: MOTION.move, delay: moveAt, easing: ease, fill: "backwards", id: "sa-move" });
+        if (resized && node.matches(".sa-card, .sa-pill, .sa-marker, .sa-namepill, .sa-caption, text")) {
+          // Text would stretch: the old box and the new one travel the same path together while
+          // the old one fades out and the new one fades in.
+          fadeOut(was.node, moveAt, 0, [-dx, -dy]);
+          node.animate?.([{ opacity: 0, transform: `translate(${round(dx)}px,${round(dy)}px)` }, { opacity: 1, transform: "translate(0px,0px)" }], { duration: MOTION.move, delay: moveAt, easing: ease, fill: "backwards", id: "sa-move" });
+          return;
+        }
+        // A shape that grew or shrank (a board taking more parts) grows from its old size and spot.
+        const sx = resized && b.w > 1 ? Math.max(0.05, was.w / b.w) : 1;
+        const sy = resized && b.h > 1 ? Math.max(0.05, was.h / b.h) : 1;
+        const from = `translate(${round(dx)}px,${round(dy)}px)` + (resized ? ` scale(${Math.round(sx * 1000) / 1000},${Math.round(sy * 1000) / 1000})` : "");
+        const to = "translate(0px,0px)" + (resized ? " scale(1,1)" : "");
+        node.animate?.([{ transform: from }, { transform: to }], { duration: MOTION.move, delay: moveAt, easing: ease, fill: "backwards", id: "sa-move" });
       });
       // New items wait for the slide to get going, then rise in one after another.
       const enterAt = moved.size ? moveAt + MOTION.enterGap : leaving ? MOTION.moveAt : 0;
@@ -2271,21 +2352,71 @@
         if (seen.has(key) || ghosts >= 40) continue;
         const up = was.node.parentElement?.closest("[data-key]");
         if (up && !seen.has(up.dataset.key)) continue; // its parent fades out as a whole
-        const ghost = was.node.cloneNode(true);
-        for (const n of [ghost, ...ghost.querySelectorAll("*")]) {
-          n.removeAttribute("data-key"); n.removeAttribute("data-sig"); n.removeAttribute("data-lk"); n.removeAttribute("id");
-          n.classList?.remove("sa-changed", "sa-new");
-        }
-        // Animate a wrapper: a CSS transform on the copy itself would replace its own transform attribute.
-        const shell = document.createElementNS(NS, "g");
-        shell.setAttribute("pointer-events", "none");
-        shell.append(ghost);
-        scene.motionLayer.prepend(shell);
+        fadeOut(was.node, 0, -10);
         ghosts += 1;
-        const fade = shell.animate?.([{ opacity: 1, transform: "translate(0px,0px)" }, { opacity: 0, transform: `translate(0px,${round(-10)}px)` }], { duration: MOTION.exit, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards", id: "sa-exit" });
-        if (fade) fade.onfinish = () => shell.remove();
-        else shell.remove();
       }
+    }
+    // A copy of an item that left (or changed shape) fades out in the motion layer where it was.
+    function fadeOut(node, delay = 0, lift = 0, shift = [0, 0]) {
+      const ghost = node.cloneNode(true);
+      for (const n of [ghost, ...ghost.querySelectorAll("*")]) {
+        n.removeAttribute("data-key"); n.removeAttribute("data-sig"); n.removeAttribute("data-lk"); n.removeAttribute("id");
+        n.classList?.remove("sa-changed", "sa-new");
+      }
+      // Animate a wrapper: a CSS transform on the copy itself would replace its own transform attribute.
+      const shell = document.createElementNS(NS, "g");
+      shell.setAttribute("pointer-events", "none");
+      shell.append(ghost);
+      scene.motionLayer.prepend(shell);
+      const fade = shell.animate?.([{ opacity: 1, transform: "translate(0px,0px)" }, { opacity: 0, transform: `translate(${round(shift[0])}px,${round(shift[1] + lift)}px)` }], { duration: lift ? MOTION.exit : MOTION.move, delay, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards", id: "sa-exit" });
+      if (fade) fade.onfinish = () => shell.remove();
+      else shell.remove();
+    }
+
+    // Camera glide: the view box eases from the frame the reader was looking at to the step's own
+    // frame, on the same clock and curve as the moves, so a step that zooms out to show more parts
+    // (or back in) pans and zooms smoothly instead of jumping. Positions and moves are in diagram
+    // units, so moving parts and the camera add up: every part starts where it was on screen.
+    function stopCamera() {
+      if (!scene.camId) return;
+      cancelAnimationFrame(scene.camId);
+      scene.camId = 0;
+      if (scene.camTo) scene.svgEl.setAttribute("viewBox", scene.camTo);
+      scene.svgEl.style.removeProperty("aspect-ratio");
+    }
+    function glideCamera(fromBox) {
+      const to = scene.svgEl.getAttribute("viewBox");
+      const a = String(fromBox).split(/\s+/).map(Number), z = to.split(/\s+/).map(Number);
+      if (a.length !== 4 || z.length !== 4 || a.some((n) => !Number.isFinite(n))) return;
+      if (a.every((n, i) => Math.abs(n - z[i]) < 0.5)) return;
+      // An "sa-finish" event on the svg jumps the glide to its end at once (tests measure the settled frame).
+      if (!scene.camHook) {
+        scene.camHook = true;
+        scene.svgEl.addEventListener("sa-finish", () => { if (scene.camId) stopCamera(); });
+      }
+      // Hold the svg at the new frame's shape, so the page lays out once (phones size it from the view box).
+      scene.svgEl.style.aspectRatio = z[2] + " / " + z[3];
+      // Lay the floor grid under both frames, so no edge of it shows while the view moves.
+      if (scene.floorOrigin) {
+        const x1 = Math.min(a[0], z[0]), y1 = Math.min(a[1], z[1]);
+        const union = [x1, y1, Math.max(a[0] + a[2], z[0] + z[2]) - x1, Math.max(a[1] + a[3], z[1] + z[3]) - y1].join(" ");
+        scene.svgEl.setAttribute("viewBox", union);
+        window.SystemsAnatomyFloor.install(scene.svgEl, { origin: scene.floorOrigin, u: P(scene.floorTile, 0), v: P(0, scene.floorTile) });
+      }
+      const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const put = (t) => scene.svgEl.setAttribute("viewBox", a.map((n, i) => Math.round((n + (z[i] - n) * ease(t)) * 100) / 100).join(" "));
+      scene.camTo = to;
+      const start = performance.now();
+      put(Math.min(1, (performance.now() - start) / MOTION.move));
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / MOTION.move);
+        put(t);
+        if (t < 1) { scene.camId = requestAnimationFrame(tick); return; }
+        scene.camId = 0;
+        scene.svgEl.setAttribute("viewBox", to);
+        scene.svgEl.style.removeProperty("aspect-ratio");
+      };
+      scene.camId = requestAnimationFrame(tick);
     }
 
     // Label ids (data-lk) that must give way: a label whose shape overlaps an earlier label, a
@@ -2328,6 +2459,23 @@
         }
       }
       return [...out];
+    }
+
+    // Share of a card's area that sits over drawn objects (blocks, sprites, people, bars), sampled
+    // on a grid of points under the card.
+    function drawingCover(card) {
+      const rect = card.querySelector(":scope > rect")?.getBoundingClientRect();
+      if (!rect || !rect.width) return 0;
+      let hits = 0, total = 0;
+      scene.svgEl.classList.add("sa-measuring");
+      for (let i = 1; i <= 6; i += 1) for (let j = 1; j <= 4; j += 1) {
+        const x = rect.left + rect.width * i / 7, y = rect.top + rect.height * j / 5;
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+        total += 1;
+        if (document.elementsFromPoint(x, y).some((el) => !card.contains(el) && el.closest?.(".sa-block, .sa-sprite, .sa-person, .sa-bar") && !el.closest(".sa-card"))) hits += 1;
+      }
+      scene.svgEl.classList.remove("sa-measuring");
+      return total ? hits / total : 0;
     }
 
     // Callout boxes (keys) whose rectangle covers a label line or an earlier callout.
@@ -2411,7 +2559,16 @@
     const refit = () => {
       if (!sceneHost.clientWidth) return;
       const { narrow, compact } = modes();
-      const scale = sceneScale();
+      // Mid-glide the view box is between two frames, so read the scale at the frame it lands on
+      // (the glide holds that frame's shape). Waiting for the landing instead would redraw after the
+      // step's 700 ms window had nearly closed and replay its moves at the end.
+      let scale;
+      if (scene.camId && scene.camTo) {
+        const shown = scene.svgEl.getAttribute("viewBox");
+        scene.svgEl.setAttribute("viewBox", scene.camTo);
+        scale = sceneScale();
+        scene.svgEl.setAttribute("viewBox", shown);
+      } else scale = sceneScale();
       // A decorative drawing picks its own view from the window width, and a sidebar collapse can
       // leave the drawing's width, and so the scale, unchanged: compare the view it asks for too.
       const reframed = def.plain && String(resolve(def.viewBox, ctx())) !== scene.declaredBox;

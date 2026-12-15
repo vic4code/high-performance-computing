@@ -95,7 +95,7 @@
   const quiet = (node) => { if (node) node.style.pointerEvents = "none"; return node; };
 
   function tpGeo(p) {
-    const box = { w: 120, d: 80, h: 44 }, slab = { w: 160, d: 80, h: 16 };
+    const box = { w: 120, d: 80, h: 44 }, slab = { w: 160, d: 80, h: 26 };
     if (p.narrow) {
       return {
         user: put("person", -150, -350), model: put("database", 110, -330, { h: 50 }), engine: put("server", -40, -200, box),
@@ -104,9 +104,11 @@
       };
     }
     return {
-      user: put("person", -450, 40), model: put("database", -330, -170, { h: 50 }), engine: put("server", -230, 10, box),
-      math: put("tray", -50, -90, slab), lib: put("tray", 120, 20, slab),
-      chip: put("gpu-board", 310, 130), next: put("chip", 40, 210),
+      // The framework and compiler plates sit low enough that the corner card never covers them;
+      // the next chip sits to the right of the board so its name stays above the caption bar.
+      user: put("person", -450, 40), model: put("database", -330, -170, { h: 50 }), engine: put("server", -250, 10, box),
+      math: put("tray", -40, 0, slab), lib: put("tray", 150, 60, slab),
+      chip: put("gpu-board", 340, 130), next: put("chip", 480, 10),
     };
   }
 
@@ -174,13 +176,13 @@
       copy: (c) => { const t = TPUS[c.tpu]; return c.engine === "jax"
         ? `The install guide starts the server with one command: device tpu, dtype bfloat16, and tp-size to split the model across TPU devices. Note the variable in front, JAX_COMPILATION_CACHE_DIR. The project's Qwen3 guide calls it mandatory: without it the first request blocks for about 4 minutes while the kernels compile again. The cache is keyed on kernel shapes, so changing settings such as tp-size or page size means a new compile. On TPU7x each chip shows up as two devices, so a 4-chip host has eight. ${c.tpu === "v7" ? "The same guide reports, as the project's own measurement, 8,521 output tokens per second for Qwen3-8B on one 4-chip TPU7x host (tensor parallelism 8) at 128 concurrent requests, with a mean time to first token of 943 ms." : "The project's Qwen3 guide validates Qwen3-8B and Qwen3-32B on a 4-chip v6e host with tensor parallelism 4."} After launch, apps call the usual OpenAI-style address on port 30000.`
         : `The sglang-torchtpu README starts from a Docker image that already holds the engine and the TPU plugin, run on a TPU7x host with access to the chips; a pip install from release wheels is the other route. Models are started from recipes in the repository, each with its own server config; the README's first example launches GPT-OSS-20B on a single host of 4 chips and 8 TensorCores. The SGLang docs say multi-host setups use tensor and expert parallelism (splitting each layer, or a mixture-of-experts model's experts, across chips). ${t.name === "TPU7x" ? "" : "This backend is not aimed at " + t.name + ". "}The README publishes no throughput figures. Apps reach the server through SGLang's OpenAI-compatible API, the same as on a GPU.`; },
-      note: ["Read the number carefully", "The 8,521 tokens per second is measured by the SGLang-JAX project on its own setup (BF16, 1,024 tokens in and out). No official source compares it with a GPU, so do not use it as a ranking."],
+      note: ["Read the number carefully", "8,521 tokens per second is the SGLang-JAX project's own measurement (BF16, 1,024 tokens in and out). No official source compares it with a GPU: it is not a ranking."],
     },
     {
       name: "Recap", tag: "Recap",
       title: (c) => { const m = tpModel(c); return `${m.t.name}: ${m.t.cores}, ${m.t.hbm} HBM, ${m.t.topo}; engine: ${m.ok ? m.e.name : "use SGLang-JAX"}`; },
       copy: (c) => { const m = tpModel(c), t = m.t; return `A TPU is an AI chip built around the matrix unit: bfloat16 multiplies, FP32 sums, HBM beside it, and ICI links that wire chips into a torus. ${t.name} has ${t.cores}, ${t.hbm} of HBM and ${t.ports} in a ${t.topo}. Code reaches it through a compiler (XLA), so first runs compile and fixed shapes matter. To serve an LLM, Google's guide points to vLLM or SGLang; SGLang has a JAX backend (v6e and v7) and a PyTorch backend (TPU7x). You use TPUs through Google Cloud: Compute Engine, Google Kubernetes Engine or Gemini Enterprise Agent Platform. Ironwood and Trillium are generally available; the product page lists the eighth generation (TPU 8t, 8i and two more) as coming soon. Click any object to revisit its step.`; },
-      note: ["Interview line", "GPU: general parallel lanes plus matrix units, programmed through CUDA or ROCm libraries. TPU: matrix units first, programmed through a compiler, wired chip to chip in a torus, and offered through Google Cloud."],
+      note: ["Interview line", "GPU: general lanes plus matrix units, programmed through CUDA or ROCm libraries. TPU: matrix units first, programmed through a compiler, linked in a torus, offered through Google Cloud."],
     },
   ];
 
@@ -194,14 +196,16 @@
     const serving = s >= 6 && m.ok;
 
     quiet(p.wire({ key: "w-req", path: [userTop, engTop], state: s === 0 || serving ? "flow" : "idle", sig: "wreq" + s + serving }));
-    quiet(p.wire({ key: "w-model", path: [modelTop, engTop], state: s === 3 ? "kv" : "idle", width: "wide", sig: "wmodel" + (s === 3) }));
+    // Wide: the weights wire leaves the database sideways, so it never runs through the "Model weights" label below it.
+    const modelPath = nar ? [modelTop, engTop] : [modelTop, [modelTop[0] + 120, modelTop[1] - 120, modelTop[2]], engTop];
+    quiet(p.wire({ key: "w-model", path: modelPath, state: s === 3 ? "kv" : "idle", width: "wide", sig: "wmodel" + (s === 3) }));
     quiet(p.wire({ key: "w-m", path: [engTop, mathTop], state: stack && live ? "flow" : "idle", sig: "wm" + s + live }));
     quiet(p.wire({ key: "w-l", path: [mathTop, libTop], state: stack && live ? "flow" : "idle", sig: "wl" + s + live }));
     quiet(p.wire({ key: "w-c", path: [libTop, chipTop], state: (stack && live) || s === 1 || s === 2 ? "flow" : "idle", sig: "wc" + s + live }));
     if (linked) quiet(p.wire({ key: "w-ici", path: [chipTop, nextTop], state: "kv", width: "wide", sig: "wici" + s + c.tpu }));
 
     const items = [
-      { ...G.user, draw: () => p.sprite({ key: "user", ...G.user, kind: "person", tone: s === 0 || s === 7 ? "active" : "base", label: s >= 6 ? "Users" : "You", fs: 13, link: link(8), sig: sig("user") }) },
+      { ...G.user, draw: () => p.sprite({ key: "user", ...G.user, kind: "person", tone: s === 0 || s === 7 ? "active" : "base", label: "You", fs: 13, link: link(8), sig: sig("user") }) },
       { ...G.model, draw: () => p.sprite({ key: "model", ...G.model, kind: "database", tone: s === 3 ? "kv" : "base", label: "Model weights", fs: 12, link: link(4), sig: sig("model") }) },
       { ...G.engine, draw: () => p.sprite({ key: "engine", ...G.engine, kind: "server", tone: s >= 6 ? (m.ok ? (recap ? "pass" : "active") : "stop") : "base", state: serving ? "busy" : "off", dim: s < 4 && s !== 0, label: s >= 4 ? e.name : "Serving engine", fs: 13, link: link(7), sig: sig("engine") }) },
       { ...G.math, draw: () => p.block({ key: "math", ...G.math, tone: !stack ? "ghost" : s === 4 ? "work" : "base", label: stack ? e.math : "Framework", fs: 12, link: link(5), sig: sig("math") }) },
@@ -213,7 +217,7 @@
 
     if (s === 0) p.flow({ path: [userTop, engTop], tone: "active", count: 1, period: 1600 });
     if (s === 1 || s === 2) p.flow({ path: [libTop, chipTop], tone: "active", count: s === 2 ? 3 : 2, period: 1500 });
-    if (s === 3) p.flow({ path: [modelTop, engTop], tone: "kv", count: 3, period: 1500 });
+    if (s === 3) p.flow({ path: modelPath, tone: "kv", count: 3, period: 1500 });
     if (stack && live) {
       p.flow({ path: [engTop, mathTop], tone: "work", count: 2, period: 1500 });
       p.flow({ path: [mathTop, libTop], tone: "work", count: 2, period: 1500 });
@@ -234,10 +238,16 @@
       7: [m.ok ? (c.engine === "jax" ? "set the compile cache" : "start from a recipe") : "not in scope", m.ok ? "work" : "stop"],
       8: [t.name + " · " + t.nick, "pass"],
     }[s];
-    const onChip = s >= 1 && s <= 3 || s === 5;
+    // Each callout sits on the object it names: the chip for chip facts (steps 1-4, 6 and the recap),
+    // the compiler plate for step 5, the engine for steps 7-8.
+    const onChip = s <= 3 || s === 5 || recap;
     const onLib = s === 4;
     const pillAt = onChip ? chipTop : onLib ? libTop : engTop;
-    p.pill({ key: "p-step", at: pillAt, dx: nar ? 0 : onChip ? -40 : onLib ? 80 : -60, dy: nar ? (onChip || onLib ? 70 : -70) : onChip ? -90 : onLib ? -70 : 150, text: pill[0], tone: pill[1], fs: 13, sig: sig("pill") });
+    // On the chip-links and recap steps the pill sits up and left, clear of the next chip.
+    const clearNext = s === 5 || recap;
+    const wideDx = onChip ? (clearNext ? -100 : 40) : onLib ? 80 : 100;
+    const wideDy = onChip ? (clearNext ? -130 : -90) : onLib ? -70 : -110;
+    p.pill({ key: "p-step", at: pillAt, dx: nar ? 0 : wideDx, dy: nar ? (onChip || onLib ? 70 : -70) : wideDy, text: pill[0], tone: pill[1], fs: 13, sig: sig("pill") });
 
     const [title, rows] = tpSheet(c, m);
     p.card({ key: "sheet", title, rows, corner: "tr", sig: sig("sheet") });
@@ -247,7 +257,8 @@
     id: "tpu",
     title: "Google TPU next to GPUs: the chip, the pod and SGLang",
     goal: "Explain how a TPU differs from an NVIDIA or AMD GPU in its chip, memory, compiler and links, and follow how SGLang serves a model on one.",
-    viewBox: "-540 -335 1080 600",
+    // Wider than the drawing on the right so the corner card has its own space (still height-limited, so no shrink).
+    viewBox: "-540 -335 1160 600",
     compactViewBox: "-300 -470 600 920",
     legend: [["Request / matrix unit", "#a84028"], ["Memory / chip links", "#356283"], ["Framework and compiler", "#a87a25"], ["Supported and working", "#2e7556"]],
     toggles: [
@@ -261,12 +272,12 @@
       const m = tpModel(c), t = m.t, e = m.e, s = c.step;
       return [
         ["Chip", t.name + " · " + t.nick, "active"],
-        ["Inside", s >= 1 ? t.cores : "—"],
-        ["Peak compute", s >= 2 ? t.bf16 + " (BF16)" : "—"],
-        ["HBM per chip", s >= 3 ? t.hbm + " at " + t.hbmBw : "—", s >= 3 ? "kv" : null],
-        ["Path to the chip", s >= 4 ? e.math + " → " + e.lib + " → " + t.name : "—"],
-        ["Chip links", s >= 5 ? t.ports + " · " + t.topo + " · " + t.pod : "—"],
-        ["Engine", s >= 6 ? (m.ok ? e.name + " · scope " + e.scopeText : e.name + " does not target " + t.name) : "—", s >= 6 ? (m.ok ? "pass" : "stop") : null],
+        ["Inside", s >= 1 ? t.cores : "next step"],
+        ["Peak compute", s >= 2 ? t.bf16 + " (BF16)" : "at step 3"],
+        ["HBM per chip", t.hbm + " at " + t.hbmBw, s >= 3 ? "kv" : null],
+        ["Path to the chip", s >= 4 ? e.math + " → " + e.lib + " → " + t.name : "at step 5"],
+        ["Chip links", s >= 5 ? t.ports + " · " + t.topo + " · " + t.pod : "at step 6"],
+        ["Engine", s >= 6 ? (m.ok ? e.name + " · scope " + e.scopeText : e.name + " does not target " + t.name) : e.name, s >= 6 ? (m.ok ? "pass" : "stop") : null],
         ["Sources", "Google Cloud and SGLang docs · checked 2026-12-09", "log"],
       ];
     },
