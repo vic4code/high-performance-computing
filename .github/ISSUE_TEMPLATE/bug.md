@@ -4,6 +4,8 @@ about: Something does not work as expected
 labels: bug
 ---
 
+<!-- Title in English. Write the body in Traditional Chinese; section headings may stay in English. -->
+
 <!-- Title: one English sentence stating the broken behavior.
      A reader with zero context should understand the problem, impact, expected outcome and how to verify it within 2 minutes. -->
 

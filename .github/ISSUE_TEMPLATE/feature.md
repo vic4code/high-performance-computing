@@ -4,6 +4,8 @@ about: A new capability users need
 labels: enhancement
 ---
 
+<!-- Title in English. Write the body in Traditional Chinese; section headings may stay in English. -->
+
 ## Description
 
 ## User Story

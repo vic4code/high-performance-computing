@@ -6,7 +6,7 @@ PR title: <type>(<scope>): <imperative summary, ≤ 72 chars>
 Guiding principle: a reviewer with zero context should understand
 WHAT changed and WHY within 2 minutes, without reading the diff.
 Delete any section that does not apply — don't leave "N/A" noise.
-Write title and body in English. Team standard: ~/OpenBot/Shared/ISSUE-PR-STANDARD.md
+Title in English; body and sections in Traditional Chinese (section headings may stay in English). Team standard: ~/OpenBot/Shared/ISSUE-PR-STANDARD.md
 -->
 
 ## Summary
